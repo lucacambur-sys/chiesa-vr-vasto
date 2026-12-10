@@ -13,6 +13,35 @@ window.addEventListener('error', (event) => {
   box.textContent = 'Errore JS: ' + event.message + ' (' + (event.filename || 'app.js') + ':' + event.lineno + ')';
 });
 
+// Rimuove/nasconde eventuali didascalie o info box in alto a sinistra
+function removeTopLeftCaptions() {
+  const candidates = document.querySelectorAll(
+    'body > div, body > section, body > aside, body > header, .hud, .info, .caption, .overlay, .controls-info, #info, #hud, #caption, #didascalia'
+  );
+  candidates.forEach((el) => {
+    if (el.id === 'errBox' || el.tagName === 'CANVAS') return;
+    if (el.querySelector && el.querySelector('canvas')) return;
+    if (el.querySelector && (el.querySelector('#btnVR') || el.querySelector('#btnWalk') || el.querySelector('#btnFestive'))) return;
+
+    const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    const style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    const isTopLeft = rect && rect.left < window.innerWidth * 0.45 && rect.top < window.innerHeight * 0.45;
+    const isFloating = style && (style.position === 'fixed' || style.position === 'absolute');
+
+    if (isTopLeft || isFloating || el.textContent.trim().length > 0) {
+      el.style.display = 'none';
+      el.remove();
+    }
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', removeTopLeftCaptions);
+} else {
+  removeTopLeftCaptions();
+}
+window.addEventListener('load', removeTopLeftCaptions);
+
 // =========================================================================
 // 1. SCENA, CAMERA E RENDERER WEBVR (ILLUMINAZIONE BILANCIATA E RACCOLTA)
 // =========================================================================
@@ -458,7 +487,6 @@ function createChandelier() {
   return ch;
 }
 
-// Banco da chiesa in legno con seduta, schienale, fianchi e inginocchiatoio
 function createChurchPew(width = 2.65) {
   const pew = new THREE.Group();
 
@@ -500,7 +528,6 @@ function createChurchPew(width = 2.65) {
   return pew;
 }
 
-// Sedia in legno con seduta imbottita e schienale
 function createChurchChair() {
   const chair = new THREE.Group();
 
@@ -1189,20 +1216,24 @@ const btnWalk = document.getElementById('btnWalk');
 const btnFestive = document.getElementById('btnFestive');
 const btnVR = document.getElementById('btnVR');
 
-btnWalk.addEventListener('click', (e) => {
-  e.stopPropagation();
-  freeWalkEnabled = !freeWalkEnabled;
-  btnWalk.textContent = freeWalkEnabled ? 'Camminata: ON' : 'Camminata: OFF';
-  btnWalk.classList.toggle('active', freeWalkEnabled);
-});
+if (btnWalk) {
+  btnWalk.addEventListener('click', (e) => {
+    e.stopPropagation();
+    freeWalkEnabled = !freeWalkEnabled;
+    btnWalk.textContent = freeWalkEnabled ? 'Camminata: ON' : 'Camminata: OFF';
+    btnWalk.classList.toggle('active', freeWalkEnabled);
+  });
+}
 
-btnFestive.addEventListener('click', (e) => {
-  e.stopPropagation();
-  festiveVisible = !festiveVisible;
-  festiveDecorGroup.visible = festiveVisible;
-  btnFestive.textContent = festiveVisible ? 'Apparato Solenne: ON' : 'Apparato Solenne: OFF';
-  btnFestive.classList.toggle('active', festiveVisible);
-});
+if (btnFestive) {
+  btnFestive.addEventListener('click', (e) => {
+    e.stopPropagation();
+    festiveVisible = !festiveVisible;
+    festiveDecorGroup.visible = festiveVisible;
+    btnFestive.textContent = festiveVisible ? 'Apparato Solenne: ON' : 'Apparato Solenne: OFF';
+    btnFestive.classList.toggle('active', festiveVisible);
+  });
+}
 
 const zee = new THREE.Vector3(0, 0, 1);
 const euler = new THREE.Euler();
@@ -1232,27 +1263,29 @@ window.addEventListener('deviceorientation', (event) => {
   }
 }, true);
 
-btnVR.addEventListener('click', async (e) => {
-  e.stopPropagation();
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    try {
-      const perm = await DeviceOrientationEvent.requestPermission();
-      if (perm === 'granted') gyroEnabled = true;
-    } catch (_) {}
-  } else {
-    gyroEnabled = true;
-  }
+if (btnVR) {
+  btnVR.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const perm = await DeviceOrientationEvent.requestPermission();
+        if (perm === 'granted') gyroEnabled = true;
+      } catch (_) {}
+    } else {
+      gyroEnabled = true;
+    }
 
-  vrMode = !vrMode;
-  btnVR.classList.toggle('active', vrMode);
-  btnVR.textContent = vrMode ? 'Esci da VR' : 'Entra in VR';
+    vrMode = !vrMode;
+    btnVR.classList.toggle('active', vrMode);
+    btnVR.textContent = vrMode ? 'Esci da VR' : 'Entra in VR';
 
-  if (vrMode && document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  } else if (!vrMode && document.fullscreenElement && document.exitFullscreen) {
-    document.exitFullscreen().catch(() => {});
-  }
-});
+    if (vrMode && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else if (!vrMode && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+}
 
 let yaw = 0, pitch = 0, dragging = false, prevX = 0, prevY = 0;
 let touchMoveDir = 0;
