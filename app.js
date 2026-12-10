@@ -1,0 +1,1358 @@
+// Cattura eventuali errori e li mostra a schermo (solo in caso di errore)
+window.addEventListener('error', (event) => {
+  let box = document.getElementById('errBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'errBox';
+    box.style.cssText =
+      'position:fixed;top:14px;right:14px;z-index:50;max-width:420px;' +
+      'background:rgba(120,20,20,0.92);color:#fff;padding:12px 14px;' +
+      'border-radius:8px;font-family:monospace;font-size:12px;line-height:1.4;';
+    document.body.appendChild(box);
+  }
+  box.textContent = 'Errore JS: ' + event.message + ' (' + (event.filename || 'app.js') + ':' + event.lineno + ')';
+});
+
+// =========================================================================
+// 1. SCENA, CAMERA E RENDERER WEBVR (ILLUMINAZIONE BILANCIATA E RACCOLTA)
+// =========================================================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xb8aa94);
+scene.fog = new THREE.FogExp2(0xb8aa94, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 220);
+camera.position.set(0, 1.75, 16.5);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const stereoEffect = typeof THREE.StereoEffect !== 'undefined'
+  ? new THREE.StereoEffect(renderer)
+  : null;
+if (stereoEffect) stereoEffect.setSize(window.innerWidth, window.innerHeight);
+
+let vrMode = false;
+
+// Illuminazione calda naturale ma contenuta per evitare sovraesposizione
+scene.add(new THREE.HemisphereLight(0xe6d6bc, 0x4f3b2b, 0.56));
+
+const keyLight = new THREE.DirectionalLight(0xffdfb0, 0.48);
+keyLight.position.set(6, 16, 10);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.width = 1024;
+keyLight.shadow.mapSize.height = 1024;
+scene.add(keyLight);
+
+const altarLight = new THREE.PointLight(0xffc670, 1.05, 24, 1.65);
+altarLight.position.set(0, 6.2, -15.5);
+scene.add(altarLight);
+
+const cornerLight = new THREE.PointLight(0xffc978, 0.95, 20, 1.65);
+cornerLight.position.set(8.2, 5.2, 10.5);
+scene.add(cornerLight);
+
+const naveLightA = new THREE.PointLight(0xffd296, 0.55, 22, 1.7);
+naveLightA.position.set(0, 7.2, 6);
+scene.add(naveLightA);
+
+const naveLightB = new THREE.PointLight(0xffd296, 0.55, 22, 1.7);
+naveLightB.position.set(0, 7.2, -5.5);
+scene.add(naveLightB);
+
+// =========================================================================
+// 2. MATERIALI E TEXTURE PROCEDURALI A COLORI NATURALI (NESSUNA FOTO)
+// =========================================================================
+function makeStoneTexture(r, g, b, variation = 14, grid = false, repeatX = 4, repeatY = 4) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 12000; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const delta = (Math.random() - 0.5) * variation * 2;
+    const cr = Math.max(0, Math.min(255, r + delta));
+    const cg = Math.max(0, Math.min(255, g + delta * 0.92));
+    const cb = Math.max(0, Math.min(255, b + delta * 0.82));
+    ctx.fillStyle = `rgba(${cr},${cg},${cb},0.34)`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  if (grid) {
+    ctx.strokeStyle = 'rgba(76, 58, 42, 0.36)';
+    ctx.lineWidth = 2;
+    const step = 64;
+    for (let p = 0; p <= 512; p += step) {
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
+function makeCofferColorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#d4be98';
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = '#876742';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(16, 16, 224, 224);
+
+  ctx.fillStyle = '#bfa479';
+  ctx.fillRect(42, 42, 172, 172);
+
+  ctx.strokeStyle = '#a1762d';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(58, 58, 140, 140);
+
+  ctx.fillStyle = '#dbc6a2';
+  ctx.beginPath();
+  ctx.arc(128, 128, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  return tex;
+}
+
+function makeSacredPortraitTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 320;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#3b2820';
+  ctx.fillRect(0, 0, 256, 320);
+
+  ctx.strokeStyle = '#d4a64a';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 232, 296);
+
+  ctx.strokeStyle = '#e8c468';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(128, 95, 34, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#7a332d';
+  ctx.beginPath();
+  ctx.moveTo(76, 280);
+  ctx.quadraticCurveTo(128, 125, 180, 280);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#d9b594';
+  ctx.beginPath();
+  ctx.arc(128, 102, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  return new THREE.CanvasTexture(c);
+}
+
+const matPlaster = new THREE.MeshStandardMaterial({
+  map: makeStoneTexture(202, 185, 158, 11, false, 4, 3),
+  roughness: 0.88,
+  metalness: 0.02,
+  side: THREE.DoubleSide
+});
+
+const matStone = new THREE.MeshStandardMaterial({
+  map: makeStoneTexture(178, 159, 134, 13, false, 3, 3),
+  roughness: 0.8,
+  metalness: 0.04
+});
+
+const matRoof = new THREE.MeshStandardMaterial({
+  map: makeStoneTexture(156, 136, 112, 12, false, 6, 12),
+  roughness: 0.86,
+  metalness: 0.03,
+  side: THREE.DoubleSide
+});
+
+const matCoffer = new THREE.MeshStandardMaterial({
+  map: makeCofferColorTexture(),
+  roughness: 0.78,
+  metalness: 0.06,
+  side: THREE.DoubleSide
+});
+
+const matFloor = new THREE.MeshStandardMaterial({
+  map: makeStoneTexture(166, 147, 122, 15, true, 8, 22),
+  roughness: 0.76,
+  metalness: 0.05
+});
+
+const matDarkMarble = new THREE.MeshStandardMaterial({
+  map: makeStoneTexture(52, 47, 43, 10, false, 2, 2),
+  roughness: 0.45,
+  metalness: 0.14
+});
+
+const matLightMarble = new THREE.MeshStandardMaterial({
+  color: 0xc9beac,
+  roughness: 0.58,
+  metalness: 0.06
+});
+
+const matGold = new THREE.MeshStandardMaterial({
+  color: 0xb8892e,
+  roughness: 0.38,
+  metalness: 0.6
+});
+
+const matWood = new THREE.MeshStandardMaterial({
+  color: 0x633e22,
+  roughness: 0.76,
+  metalness: 0.05
+});
+
+const matPewWood = new THREE.MeshStandardMaterial({
+  color: 0x54331b,
+  roughness: 0.7,
+  metalness: 0.06
+});
+
+const matChairFabric = new THREE.MeshStandardMaterial({
+  color: 0x572222,
+  roughness: 0.88,
+  metalness: 0.02
+});
+
+const matIron = new THREE.MeshStandardMaterial({
+  color: 0x2c2e30,
+  roughness: 0.5,
+  metalness: 0.65
+});
+
+const matCarpet = new THREE.MeshStandardMaterial({
+  color: 0x472121,
+  roughness: 0.9,
+  metalness: 0.02
+});
+
+const matBackdropDark = new THREE.MeshStandardMaterial({
+  color: 0x382822,
+  roughness: 0.88,
+  metalness: 0.04,
+  side: THREE.DoubleSide
+});
+
+const matPortrait = new THREE.MeshStandardMaterial({
+  map: makeSacredPortraitTexture(),
+  roughness: 0.62,
+  metalness: 0.05
+});
+
+const matDrapery = new THREE.MeshStandardMaterial({
+  color: 0x852525,
+  roughness: 0.86,
+  metalness: 0.02,
+  side: THREE.DoubleSide
+});
+
+const matDraperyTrim = new THREE.MeshStandardMaterial({
+  color: 0xc79f48,
+  roughness: 0.46,
+  metalness: 0.45,
+  side: THREE.DoubleSide
+});
+
+const matGarlandLeaf = new THREE.MeshStandardMaterial({
+  color: 0x35522e,
+  roughness: 0.85,
+  metalness: 0.02
+});
+
+const matGarlandFlower = new THREE.MeshStandardMaterial({
+  color: 0xd9cebc,
+  roughness: 0.75,
+  metalness: 0.02
+});
+
+const matWindow = new THREE.MeshBasicMaterial({
+  color: 0xebd6ab
+});
+
+// =========================================================================
+// 3. ELEMENTI RIUTILIZZABILI COSTRUITI PEZZO PER PEZZO
+// =========================================================================
+function createTurnedBaluster(height = 0.52) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, height * 0.18, 12), matLightMarble);
+  base.position.y = height * 0.09;
+  g.add(base);
+
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), matLightMarble);
+  belly.scale.set(1, 1.35, 1);
+  belly.position.y = height * 0.45;
+  g.add(belly);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, height * 0.25, 12), matLightMarble);
+  neck.position.y = height * 0.82;
+  g.add(neck);
+
+  return g;
+}
+
+function createBalusterRow(length, height = 0.74) {
+  const row = new THREE.Group();
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(length, 0.16, 0.28), matDarkMarble);
+  plinth.position.y = 0.08;
+  row.add(plinth);
+
+  const capRail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.12, 0.26), matLightMarble);
+  capRail.position.y = height;
+  row.add(capRail);
+
+  const count = Math.max(2, Math.floor(length / 0.46));
+  for (let i = 0; i <= count; i++) {
+    const x = -length / 2 + (i / count) * length;
+    const bal = createTurnedBaluster(height - 0.22);
+    bal.position.set(x, 0.16, 0);
+    row.add(bal);
+  }
+
+  [-1, 1].forEach((endSide) => {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.28, height + 0.12, 0.34), matLightMarble);
+    pier.position.set(endSide * (length / 2 + 0.12), (height + 0.12) / 2, 0);
+    row.add(pier);
+
+    const pierCap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.4), matDarkMarble);
+    pierCap.position.set(endSide * (length / 2 + 0.12), height + 0.1, 0);
+    row.add(pierCap);
+  });
+
+  return row;
+}
+
+function createIronGrille(width, height = 0.64) {
+  const grille = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(width, 0.045, 0.045), matIron);
+  top.position.y = height;
+  grille.add(top);
+
+  const bot = new THREE.Mesh(new THREE.BoxGeometry(width, 0.045, 0.045), matIron);
+  bot.position.y = 0.06;
+  grille.add(bot);
+
+  const bars = 5;
+  for (let i = 0; i <= bars; i++) {
+    const x = -width / 2 + (i / bars) * width;
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, height - 0.06, 8), matIron);
+    bar.position.set(x, height / 2 + 0.02, 0);
+    grille.add(bar);
+  }
+  return grille;
+}
+
+function createCandelabrum(arms = 3, scale = 1.0) {
+  const cand = new THREE.Group();
+  cand.scale.setScalar(scale);
+
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.12, 12), matGold);
+  foot.position.y = 0.06;
+  cand.add(foot);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.42, 10), matGold);
+  stem.position.y = 0.32;
+  cand.add(stem);
+
+  for (let a = 0; a < arms; a++) {
+    const angle = (a / arms) * Math.PI * 2;
+    const r = arms === 1 ? 0 : 0.14;
+    const cx = Math.cos(angle) * r;
+    const cz = Math.sin(angle) * r;
+
+    const bobeche = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.04, 10), matGold);
+    bobeche.position.set(cx, 0.54, cz);
+    cand.add(bobeche);
+
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.24, 8), matWindow);
+    wax.position.set(cx, 0.67, cz);
+    cand.add(wax);
+
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), matGold);
+    flame.position.set(cx, 0.81, cz);
+    cand.add(flame);
+  }
+
+  return cand;
+}
+
+function createFestoon(width, sag = 0.35, dense = 14) {
+  const fest = new THREE.Group();
+  for (let i = 0; i <= dense; i++) {
+    const t = i / dense;
+    const x = (t - 0.5) * width;
+    const arch = Math.sin(t * Math.PI) * sag;
+    const y = -arch;
+
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), matGarlandLeaf);
+    leaf.scale.set(1.4, 0.75, 0.85);
+    leaf.position.set(x, y, 0);
+    leaf.rotation.z = (0.5 - t) * 0.7;
+    fest.add(leaf);
+
+    if (i % 2 === 0) {
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), matGarlandFlower);
+      flower.position.set(x, y + 0.02, 0.05);
+      fest.add(flower);
+    }
+  }
+  return fest;
+}
+
+function createStatue(height = 1.65) {
+  const st = new THREE.Group();
+  const ped = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.45, 0.68), matDarkMarble);
+  ped.position.y = 0.225;
+  st.add(ped);
+
+  const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, height * 0.72, 14), matLightMarble);
+  robe.position.y = 0.45 + (height * 0.72) / 2;
+  st.add(robe);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), matLightMarble);
+  head.position.y = 0.45 + height * 0.72 + 0.14;
+  st.add(head);
+
+  return st;
+}
+
+function createChandelier() {
+  const ch = new THREE.Group();
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.2, 8), matGold);
+  chain.position.y = 1.1;
+  ch.add(chain);
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 10, 24), matGold);
+  ring.rotation.x = Math.PI / 2;
+  ch.add(ring);
+
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matWindow);
+    bulb.position.set(Math.cos(ang) * 0.55, 0.08, Math.sin(ang) * 0.55);
+    ch.add(bulb);
+  }
+  return ch;
+}
+
+// Banco da chiesa in legno con seduta, schienale, fianchi e inginocchiatoio
+function createChurchPew(width = 2.65) {
+  const pew = new THREE.Group();
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, 0.38), matPewWood);
+  seat.position.set(0, 0.46, 0.06);
+  seat.castShadow = true;
+  seat.receiveShadow = true;
+  pew.add(seat);
+
+  const backrest = new THREE.Mesh(new THREE.BoxGeometry(width, 0.44, 0.06), matPewWood);
+  backrest.position.set(0, 0.72, -0.11);
+  backrest.rotation.x = -0.08;
+  backrest.castShadow = true;
+  pew.add(backrest);
+
+  const backTopRail = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, 0.045, 0.08), matGold);
+  backTopRail.position.set(0, 0.95, -0.13);
+  pew.add(backTopRail);
+
+  const kneeler = new THREE.Mesh(new THREE.BoxGeometry(width - 0.12, 0.045, 0.16), matPewWood);
+  kneeler.position.set(0, 0.14, 0.34);
+  pew.add(kneeler);
+
+  const kneelerPad = new THREE.Mesh(new THREE.BoxGeometry(width - 0.18, 0.025, 0.12), matChairFabric);
+  kneelerPad.position.set(0, 0.17, 0.34);
+  pew.add(kneelerPad);
+
+  [-1, 1].forEach((side) => {
+    const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.94, 0.62), matPewWood);
+    sidePanel.position.set(side * (width / 2 - 0.03), 0.47, 0.12);
+    sidePanel.castShadow = true;
+    pew.add(sidePanel);
+
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), matGold);
+    knob.position.set(side * (width / 2 - 0.03), 0.96, 0.38);
+    pew.add(knob);
+  });
+
+  return pew;
+}
+
+// Sedia in legno con seduta imbottita e schienale
+function createChurchChair() {
+  const chair = new THREE.Group();
+
+  const seatFrame = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.045, 0.48), matPewWood);
+  seatFrame.position.set(0, 0.45, 0);
+  seatFrame.castShadow = true;
+  chair.add(seatFrame);
+
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 0.43), matChairFabric);
+  cushion.position.set(0, 0.485, 0.01);
+  chair.add(cushion);
+
+  const backPostLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.52, 8), matPewWood);
+  backPostLeft.position.set(-0.21, 0.72, -0.21);
+  chair.add(backPostLeft);
+
+  const backPostRight = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.52, 8), matPewWood);
+  backPostRight.position.set(0.21, 0.72, -0.21);
+  chair.add(backPostRight);
+
+  const backRail = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.035), matPewWood);
+  backRail.position.set(0, 0.86, -0.21);
+  chair.add(backRail);
+
+  const legOffsets = [
+    [-0.21, -0.2],
+    [0.21, -0.2],
+    [-0.21, 0.2],
+    [0.21, 0.2]
+  ];
+  legOffsets.forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.016, 0.45, 8), matPewWood);
+    leg.position.set(lx, 0.225, lz);
+    leg.castShadow = true;
+    chair.add(leg);
+  });
+
+  return chair;
+}
+
+// =========================================================================
+// MONUMENTO CON LA SCHIENA APPICCICATA AL MURO DESTRO
+// =========================================================================
+function createCornerAltarMonument() {
+  const mon = new THREE.Group();
+
+  for (let s = 0; s < 3; s++) {
+    const radiusX = 3.25 - s * 0.22;
+    const radiusZ = 1.25 - s * 0.16;
+    const stepGeo = new THREE.CylinderGeometry(radiusX, radiusX + 0.04, 0.18, 28, 1, false, 0, Math.PI);
+    stepGeo.scale(1, 1, radiusZ / radiusX);
+    const stepMesh = new THREE.Mesh(stepGeo, matLightMarble);
+    stepMesh.position.set(0, 0.09 + s * 0.18, 1.85 - s * 0.2);
+    stepMesh.castShadow = true;
+    stepMesh.receiveShadow = true;
+    mon.add(stepMesh);
+
+    const carpetGeo = new THREE.CylinderGeometry(1.05 - s * 0.08, 1.08 - s * 0.08, 0.02, 20, 1, false, 0, Math.PI);
+    carpetGeo.scale(1, 1, (0.95 - s * 0.1) / (1.05 - s * 0.08));
+    const carpetStep = new THREE.Mesh(carpetGeo, matCarpet);
+    carpetStep.position.set(0, 0.185 + s * 0.18, 1.85 - s * 0.2);
+    mon.add(carpetStep);
+  }
+
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.54, 3.6), matLightMarble);
+  platform.position.set(0, 0.27, 0.15);
+  platform.receiveShadow = true;
+  mon.add(platform);
+
+  const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 3.1), matCarpet);
+  runner.rotation.x = -Math.PI / 2;
+  runner.position.set(0, 0.548, 0.25);
+  mon.add(runner);
+
+  [-1, 1].forEach((side) => {
+    const bal = createBalusterRow(1.95, 0.72);
+    bal.position.set(side * 1.95, 0.54, 1.65);
+    mon.add(bal);
+
+    const darkPanel = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.42, 0.22), matDarkMarble);
+    darkPanel.position.set(side * 1.95, 0.9, 1.65);
+    mon.add(darkPanel);
+
+    const grille = createIronGrille(0.68, 0.62);
+    grille.position.set(side * 1.02, 0.54, 1.65);
+    mon.add(grille);
+  });
+
+  const altarBaseY = 0.54;
+  const altarTable = new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.0, 1.15), matLightMarble);
+  altarTable.position.set(0, altarBaseY + 0.5, -0.55);
+  altarTable.castShadow = true;
+  mon.add(altarTable);
+
+  const altarCloth = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.2, 1.24), matLightMarble);
+  altarCloth.position.set(0, altarBaseY + 0.9, -0.55);
+  mon.add(altarCloth);
+
+  const paliottoScuro = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.62, 1.18), matDarkMarble);
+  paliottoScuro.position.set(0, altarBaseY + 0.5, -0.55);
+  mon.add(paliottoScuro);
+
+  const scrollRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 10, 24), matLightMarble);
+  scrollRing.scale.set(1.45, 0.75, 0.7);
+  scrollRing.position.set(0, altarBaseY + 0.5, 0.06);
+  mon.add(scrollRing);
+
+  const darkBack = new THREE.Mesh(new THREE.BoxGeometry(4.3, 5.4, 0.2), matBackdropDark);
+  darkBack.position.set(0, altarBaseY + 2.7, -1.25);
+  mon.add(darkBack);
+
+  const candleLevels = [
+    { x: 0.38, h: 1.35 },
+    { x: 0.64, h: 1.7 },
+    { x: 0.9, h: 2.05 },
+    { x: 1.16, h: 2.4 },
+    { x: 1.42, h: 2.75 }
+  ];
+
+  [-1, 1].forEach((side) => {
+    candleLevels.forEach((lvl) => {
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.072, 0.4, 10), matGold);
+      stand.position.set(side * lvl.x, altarBaseY + 1.2, -0.92);
+      mon.add(stand);
+
+      const taper = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, lvl.h, 8), matWindow);
+      taper.position.set(side * lvl.x, altarBaseY + 1.4 + lvl.h / 2, -0.92);
+      mon.add(taper);
+
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), matGold);
+      flame.position.set(side * lvl.x, altarBaseY + 1.43 + lvl.h, -0.92);
+      mon.add(flame);
+    });
+
+    const sideFest = createFestoon(1.4, 0.3, 12);
+    sideFest.rotation.z = side > 0 ? Math.PI / 2.6 : -Math.PI / 2.6;
+    sideFest.position.set(side * 1.28, altarBaseY + 3.0, -0.82);
+    mon.add(sideFest);
+  });
+
+  const lowerFest = createFestoon(3.0, 0.25, 16);
+  lowerFest.position.set(0, altarBaseY + 1.95, -0.78);
+  mon.add(lowerFest);
+
+  const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.65, 0.14), matLightMarble);
+  frameOuter.position.set(0, altarBaseY + 3.85, -0.98);
+  mon.add(frameOuter);
+
+  const portraitMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 1.38), matPortrait);
+  portraitMesh.position.set(0, altarBaseY + 3.85, -0.9);
+  mon.add(portraitMesh);
+
+  const canopyArch = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.85, 0.32, 20, 1, false, 0, Math.PI), matLightMarble);
+  canopyArch.rotation.y = Math.PI / 2;
+  canopyArch.position.set(0, altarBaseY + 4.82, -0.9);
+  mon.add(canopyArch);
+
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.24, 14), matGold);
+  crown.position.set(0, altarBaseY + 5.15, -0.9);
+  mon.add(crown);
+
+  for (let b = -5; b <= 5; b++) {
+    const bx = b * 0.2;
+    const by = altarBaseY + 4.65 - Math.abs(b) * 0.035;
+    const starLight = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), matWindow);
+    starLight.position.set(bx, by, -0.82);
+    mon.add(starLight);
+  }
+
+  const bannerGroup = new THREE.Group();
+  bannerGroup.position.set(2.95, 0.54, 0.75);
+
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 2.8, 10), matWood);
+  pole.position.y = 1.4;
+  bannerGroup.add(pole);
+
+  const crossBar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.04), matGold);
+  crossBar.position.y = 2.4;
+  bannerGroup.add(crossBar);
+
+  const clothBanner = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 1.02), matBackdropDark);
+  clothBanner.position.set(0, 1.82, 0.02);
+  bannerGroup.add(clothBanner);
+
+  const bannerBorder = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.06, 0.02), matGold);
+  bannerBorder.position.set(0, 1.82, 0.0);
+  bannerGroup.add(bannerBorder);
+
+  mon.add(bannerGroup);
+
+  return mon;
+}
+
+// =========================================================================
+// 4. STRUTTURA ORGANICA UNIFORME (SOVRAPPOSIZIONI RIMOSSE, TETTO UNIFORME)
+// =========================================================================
+const church = new THREE.Group();
+scene.add(church);
+
+const naveWidth = 11.4;
+const naveLength = 34;
+const wallHeight = 9.2;
+const vaultRadius = naveWidth / 2;
+const zStart = 17;
+const zCenter = zStart - naveLength / 2;
+const sideBayWidth = 6.2;
+const totalHalfSpan = naveWidth / 2 + sideBayWidth;
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(totalHalfSpan * 2, naveLength), matFloor);
+floor.rotation.x = -Math.PI / 2;
+floor.position.set(0, 0, zCenter);
+floor.receiveShadow = true;
+church.add(floor);
+
+const centerStrip = new THREE.Mesh(new THREE.PlaneGeometry(2.6, naveLength - 2), matLightMarble);
+centerStrip.rotation.x = -Math.PI / 2;
+centerStrip.position.set(0, 0.008, zCenter);
+centerStrip.receiveShadow = true;
+church.add(centerStrip);
+
+const barrelVaultGeo = new THREE.CylinderGeometry(vaultRadius, vaultRadius, naveLength, 44, 1, true, 0, Math.PI);
+barrelVaultGeo.rotateZ(Math.PI / 2);
+barrelVaultGeo.rotateY(Math.PI / 2);
+const vaultIdx = barrelVaultGeo.index;
+if (vaultIdx) {
+  for (let i = 0; i < vaultIdx.count; i += 3) {
+    const tmp = vaultIdx.getX(i + 1);
+    vaultIdx.setX(i + 1, vaultIdx.getX(i + 2));
+    vaultIdx.setX(i + 2, tmp);
+  }
+  barrelVaultGeo.computeVertexNormals();
+}
+const barrelVault = new THREE.Mesh(barrelVaultGeo, matPlaster);
+barrelVault.position.set(0, wallHeight, zCenter);
+church.add(barrelVault);
+
+const roofTopY = wallHeight + vaultRadius + 0.35;
+const uniformRoof = new THREE.Mesh(
+  new THREE.BoxGeometry(totalHalfSpan * 2 + 0.4, 0.32, naveLength + 0.4),
+  matRoof
+);
+uniformRoof.position.set(0, roofTopY, zCenter);
+uniformRoof.castShadow = true;
+uniformRoof.receiveShadow = true;
+church.add(uniformRoof);
+
+[-1, 1].forEach((side) => {
+  const outerWall = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, roofTopY, naveLength),
+    matPlaster
+  );
+  outerWall.position.set(side * totalHalfSpan, roofTopY / 2, zCenter);
+  outerWall.receiveShadow = true;
+  church.add(outerWall);
+
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, naveLength), matStone);
+  cornice.position.set(side * (naveWidth / 2 - 0.1), wallHeight - 0.18, zCenter);
+  church.add(cornice);
+});
+
+const bays = 5;
+const bayStep = (naveLength - 6) / bays;
+
+for (let i = 0; i <= bays; i++) {
+  const z = zStart - 3 - i * bayStep;
+
+  const rib = new THREE.Mesh(new THREE.TorusGeometry(vaultRadius - 0.08, 0.15, 12, 40, Math.PI), matStone);
+  rib.position.set(0, wallHeight, z);
+  church.add(rib);
+
+  if (i < bays) {
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.08, 10, 28), matGold);
+    wreath.rotation.x = Math.PI / 2.35;
+    wreath.position.set(0, wallHeight + vaultRadius - 0.18, z - bayStep / 2);
+    church.add(wreath);
+  }
+
+  [-1, 1].forEach((side) => {
+    const xWall = side * (naveWidth / 2);
+
+    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.7, wallHeight, 0.7), matPlaster);
+    pilaster.position.set(xWall - side * 0.15, wallHeight / 2, z);
+    pilaster.castShadow = true;
+    pilaster.receiveShadow = true;
+    church.add(pilaster);
+
+    for (let f = -1; f <= 1; f++) {
+      const flute = new THREE.Mesh(new THREE.BoxGeometry(0.055, wallHeight - 1.5, 0.055), matStone);
+      flute.position.set(xWall - side * 0.51, wallHeight / 2, z + f * 0.19);
+      church.add(flute);
+    }
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.8), matDarkMarble);
+    plinth.position.set(xWall - side * 0.15, 0.45, z);
+    church.add(plinth);
+
+    const capital = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.9), matStone);
+    capital.position.set(xWall - side * 0.15, wallHeight - 0.25, z);
+    church.add(capital);
+
+    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(0.93, 0.065, 0.93), matGold);
+    goldBand.position.set(xWall - side * 0.15, wallHeight - 0.47, z);
+    church.add(goldBand);
+
+    if (i < bays) {
+      const zMid = z - bayStep / 2;
+      const xSideCenter = side * (naveWidth / 2 + sideBayWidth / 2);
+
+      const sideArch = new THREE.Mesh(
+        new THREE.TorusGeometry(bayStep * 0.44, 0.16, 10, 28, Math.PI),
+        matStone
+      );
+      sideArch.rotation.y = Math.PI / 2;
+      sideArch.position.set(xSideCenter, wallHeight - 3.6, z);
+      church.add(sideArch);
+
+      const sideVault = new THREE.Mesh(
+        new THREE.CylinderGeometry(bayStep * 0.46, bayStep * 0.46, sideBayWidth, 24, 1, true, 0, Math.PI),
+        matCoffer
+      );
+      sideVault.rotation.z = Math.PI / 2;
+      sideVault.rotation.y = Math.PI / 2;
+      sideVault.position.set(xSideCenter, wallHeight - 3.6, zMid);
+      church.add(sideVault);
+
+      const nicheFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.2, 1.8), matStone);
+      nicheFrame.position.set(side * (totalHalfSpan - 0.28), 2.5, zMid);
+      church.add(nicheFrame);
+
+      if (i === 2) {
+        const statue = createStatue(1.55);
+        statue.position.set(side * (totalHalfSpan - 0.72), 0, zMid);
+        church.add(statue);
+      }
+
+      if (i === 1 || i === 3) {
+        const sideBal = createBalusterRow(bayStep * 0.78, 0.74);
+        sideBal.rotation.y = Math.PI / 2;
+        sideBal.position.set(side * (naveWidth / 2 + 1.15), 0, zMid);
+        church.add(sideBal);
+      }
+    }
+  });
+}
+
+// BANCHI E SEDIE NELLA NAVATA E NELLE CAMPATE LATERALI
+const pewRows = 11;
+const pewStartZ = 11.2;
+const pewSpacing = 1.55;
+
+for (let r = 0; r < pewRows; r++) {
+  const pz = pewStartZ - r * pewSpacing;
+
+  [-1, 1].forEach((side) => {
+    const pew = createChurchPew(2.65);
+    pew.position.set(side * 3.15, 0, pz);
+    church.add(pew);
+  });
+}
+
+for (let cBay = 1; cBay <= 3; cBay++) {
+  const baseZ = zStart - 3 - (cBay + 0.5) * bayStep;
+
+  [-1, 1].forEach((side) => {
+    for (let sIdx = -1; sIdx <= 1; sIdx++) {
+      const ch = createChurchChair();
+      ch.position.set(
+        side * (naveWidth / 2 + 2.35),
+        0,
+        baseZ + sIdx * 0.95
+      );
+      ch.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+      church.add(ch);
+    }
+  });
+}
+
+const rightChandelier = createChandelier();
+rightChandelier.position.set(naveWidth / 2 - 1.4, 5.2, zStart - 3 - bayStep * 3.5);
+church.add(rightChandelier);
+
+// Appiccicato al muro destro con la schiena sul muro e rivolto verso la navata (-X)
+const cornerMonument = createCornerAltarMonument();
+cornerMonument.position.set(totalHalfSpan - 1.45, 0, zStart - 3 - bayStep * 0.5);
+cornerMonument.rotation.y = -Math.PI / 2;
+church.add(cornerMonument);
+
+// Pulpito lungo la parete destra
+const pulpitGroup = new THREE.Group();
+const pulpitZ = zStart - 3 - bayStep * 2.5;
+pulpitGroup.position.set(naveWidth / 2 - 0.65, 3.3, pulpitZ);
+
+const pulpitBody = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.85, 1.25, 16), matWood);
+pulpitBody.castShadow = true;
+pulpitGroup.add(pulpitBody);
+
+const pulpitGold = new THREE.Mesh(new THREE.TorusGeometry(1.04, 0.04, 8, 24), matGold);
+pulpitGold.rotation.x = Math.PI / 2;
+pulpitGold.position.y = 0.55;
+pulpitGroup.add(pulpitGold);
+
+const canopy = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 0.35, 0.65, 16), matWood);
+canopy.position.y = 2.65;
+pulpitGroup.add(canopy);
+church.add(pulpitGroup);
+
+// =========================================================================
+// 5. PRESBITERIO, SCALINATE CENTRALI, ANCONA, APPARATO E ABSIDE
+// =========================================================================
+const presbyteryZ = zStart - 3 - bays * bayStep;
+const presbyteryHeight = 0.54;
+
+for (let s = 0; s < 3; s++) {
+  const step = new THREE.Mesh(
+    new THREE.BoxGeometry(totalHalfSpan * 2 - 0.4 - s * 0.3, 0.18, 6.2 - s * 0.45),
+    matLightMarble
+  );
+  step.position.set(0, 0.09 + s * 0.18, presbyteryZ - 1.4 - s * 0.22);
+  step.receiveShadow = true;
+  church.add(step);
+}
+
+for (let k = 0; k < 3; k++) {
+  const centralStep = new THREE.Mesh(
+    new THREE.BoxGeometry(2.55, 0.18, 0.42),
+    matStone
+  );
+  centralStep.position.set(0, 0.09 + k * 0.18, presbyteryZ + 1.15 - k * 0.34);
+  centralStep.castShadow = true;
+  centralStep.receiveShadow = true;
+  church.add(centralStep);
+}
+
+for (let gx = -2; gx <= 2; gx++) {
+  for (let gz = -2; gz <= 0; gz++) {
+    const tile = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 1.1),
+      (Math.abs(gx + gz) % 2 === 0) ? matDarkMarble : matStone
+    );
+    tile.rotation.x = -Math.PI / 2;
+    tile.position.set(gx * 1.15, presbyteryHeight + 0.006, presbyteryZ + gz * 1.15);
+    church.add(tile);
+  }
+}
+
+[-1, 1].forEach((side) => {
+  const bal = createBalusterRow(3.4, 0.76);
+  bal.position.set(side * 3.1, presbyteryHeight, presbyteryZ + 0.85);
+  church.add(bal);
+
+  const c1 = createCandelabrum(3, 0.85);
+  c1.position.set(side * 1.45, presbyteryHeight + 0.88, presbyteryZ + 0.85);
+  church.add(c1);
+
+  const c2 = createCandelabrum(3, 0.85);
+  c2.position.set(side * 4.75, presbyteryHeight + 0.88, presbyteryZ + 0.85);
+  church.add(c2);
+
+  for (let p = 0; p < 2; p++) {
+    const presChair = createChurchChair();
+    presChair.position.set(side * 5.3, presbyteryHeight, presbyteryZ - 0.8 - p * 0.85);
+    presChair.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    church.add(presChair);
+  }
+});
+
+const altarGroup = new THREE.Group();
+altarGroup.position.set(0, presbyteryHeight, presbyteryZ - 4.0);
+
+for (let u = 0; u < 2; u++) {
+  const upperStep = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4 - u * 0.3, 0.15, 2.2 - u * 0.25),
+    matLightMarble
+  );
+  upperStep.position.set(0, 0.075 + u * 0.15, 0.2 - u * 0.15);
+  altarGroup.add(upperStep);
+}
+
+const altarY = 0.3;
+
+const mensaBody = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.05, 1.35), matLightMarble);
+mensaBody.position.set(0, altarY + 0.525, 0);
+mensaBody.castShadow = true;
+altarGroup.add(mensaBody);
+
+const mensaTop = new THREE.Mesh(new THREE.BoxGeometry(3.72, 0.11, 1.52), matStone);
+mensaTop.position.set(0, altarY + 1.08, 0.04);
+altarGroup.add(mensaTop);
+
+const mensaBase = new THREE.Mesh(new THREE.BoxGeometry(3.66, 0.14, 1.48), matDarkMarble);
+mensaBase.position.set(0, altarY + 0.07, 0.02);
+altarGroup.add(mensaBase);
+
+const paliotto = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.72, 1.39), matDarkMarble);
+paliotto.position.set(0, altarY + 0.56, 0.01);
+altarGroup.add(paliotto);
+
+const paliottoBorder = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.46, 1.42), matGold);
+paliottoBorder.position.set(0, altarY + 0.56, 0.01);
+altarGroup.add(paliottoBorder);
+
+const paliottoInner = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.34, 1.44), matDarkMarble);
+paliottoInner.position.set(0, altarY + 0.56, 0.01);
+altarGroup.add(paliottoInner);
+
+for (let k = -3; k <= 3; k++) {
+  const c = createCandelabrum(1, k === 0 ? 1.15 : 0.9);
+  c.position.set(k * 0.45, altarY + 1.13, 0.35);
+  altarGroup.add(c);
+}
+
+const ancona = new THREE.Group();
+ancona.position.set(0, altarY + 1.13, -0.45);
+
+const anconaBase = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.55, 0.55), matStone);
+anconaBase.position.set(0, 0.275, 0);
+ancona.add(anconaBase);
+
+const anconaPanel = new THREE.Mesh(new THREE.BoxGeometry(3.9, 3.8, 0.36), matLightMarble);
+anconaPanel.position.set(0, 2.45, -0.05);
+ancona.add(anconaPanel);
+
+[-1.75, -0.92, 0.92, 1.75].forEach((colX) => {
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.2, 14), matLightMarble);
+  shaft.position.set(colX, 1.65, 0.16);
+  ancona.add(shaft);
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.32), matGold);
+  cap.position.set(colX, 2.8, 0.16);
+  ancona.add(cap);
+
+  const upperShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 1.15, 12), matLightMarble);
+  upperShaft.position.set(colX, 3.55, 0.16);
+  ancona.add(upperShaft);
+});
+
+const centerNicheBack = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.85, 0.12), matStone);
+centerNicheBack.position.set(0, 1.55, 0.14);
+ancona.add(centerNicheBack);
+
+const centerNicheArch = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.08, 10, 24, Math.PI), matLightMarble);
+centerNicheArch.position.set(0, 2.1, 0.2);
+ancona.add(centerNicheArch);
+
+const centralCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.35, 0.08), matDarkMarble);
+centralCrossV.position.set(0, 1.55, 0.22);
+ancona.add(centralCrossV);
+
+const centralCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.1, 0.08), matDarkMarble);
+centralCrossH.position.set(0, 1.88, 0.22);
+ancona.add(centralCrossH);
+
+const midCornice = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.22, 0.48), matStone);
+midCornice.position.set(0, 2.95, 0.12);
+ancona.add(midCornice);
+
+const inscriptionTablet = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.65, 0.08), matLightMarble);
+inscriptionTablet.position.set(0, 3.55, 0.18);
+ancona.add(inscriptionTablet);
+
+[-1.35, 1.35].forEach((rx) => {
+  const relief = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.08), matStone);
+  relief.position.set(rx, 3.55, 0.18);
+  ancona.add(relief);
+});
+
+const topCornice = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.24, 0.52), matStone);
+topCornice.position.set(0, 4.22, 0.12);
+ancona.add(topCornice);
+
+const pediment = new THREE.Mesh(new THREE.ConeGeometry(2.35, 0.78, 4), matLightMarble);
+pediment.rotation.y = Math.PI / 4;
+pediment.scale.set(1, 1, 0.22);
+pediment.position.set(0, 4.72, 0.12);
+ancona.add(pediment);
+
+altarGroup.add(ancona);
+
+const festiveDecorGroup = new THREE.Group();
+
+[-2.35, 2.35].forEach((dx) => {
+  const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.44, 5.4, 14, 1, true), matDrapery);
+  drape.position.set(dx, 2.8, 0.35);
+  drape.rotation.z = dx < 0 ? -0.12 : 0.12;
+  festiveDecorGroup.add(drape);
+
+  const goldBorder = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.45, 0.16, 14, 1, true), matDraperyTrim);
+  goldBorder.position.set(dx, 0.2, 0.35);
+  goldBorder.rotation.z = dx < 0 ? -0.12 : 0.12;
+  festiveDecorGroup.add(goldBorder);
+});
+
+const topFestoonLeft = createFestoon(2.2, 0.32, 12);
+topFestoonLeft.position.set(-1.15, 5.25, 0.45);
+festiveDecorGroup.add(topFestoonLeft);
+
+const topFestoonRight = createFestoon(2.2, 0.32, 12);
+topFestoonRight.position.set(1.15, 5.25, 0.45);
+festiveDecorGroup.add(topFestoonRight);
+
+const sideFestoonRight = createFestoon(1.5, 0.38, 10);
+sideFestoonRight.position.set(2.55, 2.1, 0.45);
+festiveDecorGroup.add(sideFestoonRight);
+
+const bannerCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-1.35, 6.35, 0.35),
+  new THREE.Vector3(-0.55, 6.65, 0.42),
+  new THREE.Vector3(0.55, 6.65, 0.42),
+  new THREE.Vector3(1.35, 6.35, 0.35)
+]);
+const bannerTube = new THREE.Mesh(new THREE.TubeGeometry(bannerCurve, 24, 0.16, 10, false), matLightMarble);
+bannerTube.scale.set(1, 1.35, 0.35);
+festiveDecorGroup.add(bannerTube);
+
+[-1.25, 1.25].forEach((ax) => {
+  const angelBody = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 10), matLightMarble);
+  angelBody.position.set(ax, 6.05, 0.45);
+  angelBody.rotation.z = ax < 0 ? -0.45 : 0.45;
+  festiveDecorGroup.add(angelBody);
+
+  const angelHead = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), matLightMarble);
+  angelHead.position.set(ax + (ax < 0 ? 0.1 : -0.1), 6.35, 0.46);
+  festiveDecorGroup.add(angelHead);
+});
+
+altarGroup.add(festiveDecorGroup);
+church.add(altarGroup);
+
+const apseZ = presbyteryZ - 5.2;
+
+const apseBackWall = new THREE.Mesh(
+  new THREE.BoxGeometry(totalHalfSpan * 2, roofTopY, 0.6),
+  matPlaster
+);
+apseBackWall.position.set(0, roofTopY / 2, apseZ - vaultRadius - 0.25);
+church.add(apseBackWall);
+
+const apseCornice = new THREE.Mesh(
+  new THREE.TorusGeometry(vaultRadius - 0.12, 0.2, 12, 36, Math.PI),
+  matStone
+);
+apseCornice.rotation.x = Math.PI / 2;
+apseCornice.position.set(0, wallHeight - 1.4, apseZ);
+church.add(apseCornice);
+
+[-2.6, 0, 2.6].forEach((nx) => {
+  const angle = Math.atan2(nx, vaultRadius);
+  const posX = Math.sin(angle) * (vaultRadius - 0.35);
+  const posZ = apseZ - Math.cos(angle) * (vaultRadius - 0.35);
+
+  const niche = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.5, 0.25), matStone);
+  niche.position.set(posX, 3.6, posZ);
+  niche.lookAt(0, 3.6, apseZ);
+  church.add(niche);
+
+  const st = createStatue(1.55);
+  st.position.set(posX * 0.96, presbyteryHeight, posZ * 0.96);
+  st.lookAt(0, presbyteryHeight, apseZ);
+  church.add(st);
+});
+
+const apseDome = new THREE.Mesh(
+  new THREE.SphereGeometry(vaultRadius, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2),
+  matCoffer
+);
+apseDome.position.set(0, wallHeight - 0.2, apseZ);
+church.add(apseDome);
+
+const backWall = new THREE.Mesh(new THREE.BoxGeometry(totalHalfSpan * 2, roofTopY, 0.6), matPlaster);
+backWall.position.set(0, roofTopY / 2, zStart + 0.25);
+church.add(backWall);
+
+const choirLoft = new THREE.Mesh(new THREE.BoxGeometry(naveWidth - 1.2, 0.45, 2.6), matWood);
+choirLoft.position.set(0, 4.2, zStart - 1.1);
+church.add(choirLoft);
+
+// =========================================================================
+// 6. CAMMINATA LIBERA + GIROSCOPIO VR + CONTROLLI PC / TOUCH
+// =========================================================================
+let freeWalkEnabled = true;
+let festiveVisible = true;
+let gyroEnabled = false;
+let deviceOrientation = { alpha: 0, beta: 0, gamma: 0 };
+
+const btnWalk = document.getElementById('btnWalk');
+const btnFestive = document.getElementById('btnFestive');
+const btnVR = document.getElementById('btnVR');
+
+btnWalk.addEventListener('click', (e) => {
+  e.stopPropagation();
+  freeWalkEnabled = !freeWalkEnabled;
+  btnWalk.textContent = freeWalkEnabled ? 'Camminata: ON' : 'Camminata: OFF';
+  btnWalk.classList.toggle('active', freeWalkEnabled);
+});
+
+btnFestive.addEventListener('click', (e) => {
+  e.stopPropagation();
+  festiveVisible = !festiveVisible;
+  festiveDecorGroup.visible = festiveVisible;
+  btnFestive.textContent = festiveVisible ? 'Apparato Solenne: ON' : 'Apparato Solenne: OFF';
+  btnFestive.classList.toggle('active', festiveVisible);
+});
+
+const zee = new THREE.Vector3(0, 0, 1);
+const euler = new THREE.Euler();
+const q0 = new THREE.Quaternion();
+const q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+
+function updateCameraFromGyro() {
+  const screenAngle = (window.screen && window.screen.orientation)
+    ? THREE.MathUtils.degToRad(window.screen.orientation.angle || 0)
+    : THREE.MathUtils.degToRad(window.orientation || 0);
+
+  const alpha = THREE.MathUtils.degToRad(deviceOrientation.alpha || 0);
+  const beta = THREE.MathUtils.degToRad(deviceOrientation.beta || 0);
+  const gamma = THREE.MathUtils.degToRad(deviceOrientation.gamma || 0);
+
+  euler.set(beta, alpha, -gamma, 'YXZ');
+  camera.quaternion.setFromEuler(euler);
+  camera.quaternion.multiply(q1);
+  camera.quaternion.multiply(q0.setFromAxisAngle(zee, -screenAngle));
+}
+
+window.addEventListener('deviceorientation', (event) => {
+  if (event.alpha !== null) {
+    deviceOrientation.alpha = event.alpha;
+    deviceOrientation.beta = event.beta;
+    deviceOrientation.gamma = event.gamma;
+  }
+}, true);
+
+btnVR.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const perm = await DeviceOrientationEvent.requestPermission();
+      if (perm === 'granted') gyroEnabled = true;
+    } catch (_) {}
+  } else {
+    gyroEnabled = true;
+  }
+
+  vrMode = !vrMode;
+  btnVR.classList.toggle('active', vrMode);
+  btnVR.textContent = vrMode ? 'Esci da VR' : 'Entra in VR';
+
+  if (vrMode && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else if (!vrMode && document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+let yaw = 0, pitch = 0, dragging = false, prevX = 0, prevY = 0;
+let touchMoveDir = 0;
+let lastTapTime = 0;
+const keys = {};
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.tagName === 'BUTTON') return;
+  dragging = true;
+  prevX = e.clientX;
+  prevY = e.clientY;
+
+  if (e.pointerType === 'touch') {
+    const now = Date.now();
+    if (now - lastTapTime < 320) {
+      touchMoveDir = touchMoveDir === -1 ? 1 : -1;
+    } else {
+      touchMoveDir = 1;
+    }
+    lastTapTime = now;
+  }
+});
+
+window.addEventListener('pointerup', (e) => {
+  dragging = false;
+  if (e.pointerType === 'touch') {
+    touchMoveDir = 0;
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!dragging || vrMode) return;
+  yaw -= (e.clientX - prevX) * 0.004;
+  pitch = Math.max(-1.25, Math.min(1.25, pitch - (e.clientY - prevY) * 0.004));
+  prevX = e.clientX;
+  prevY = e.clientY;
+});
+
+window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (stereoEffect) stereoEffect.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+const forwardVec = new THREE.Vector3();
+const rightVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (freeWalkEnabled) {
+    const moveSpeed = 4.2 * dt;
+
+    camera.getWorldDirection(forwardVec);
+    forwardVec.y = 0;
+    if (forwardVec.lengthSq() > 0.0001) forwardVec.normalize();
+    rightVec.crossVectors(forwardVec, camera.up).normalize();
+
+    let stepForward = 0;
+    let stepRight = 0;
+
+    if (keys['KeyW'] || keys['ArrowUp']) stepForward += 1;
+    if (keys['KeyS'] || keys['ArrowDown']) stepForward -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) stepRight += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) stepRight -= 1;
+
+    if (touchMoveDir !== 0) stepForward += touchMoveDir;
+
+    if (stepForward !== 0) camera.position.addScaledVector(forwardVec, stepForward * moveSpeed);
+    if (stepRight !== 0) camera.position.addScaledVector(rightVec, stepRight * moveSpeed);
+
+    const maxX = naveWidth / 2 + sideBayWidth - 0.8;
+    const minZ = apseZ + 1.2;
+    const maxZ = zStart - 0.5;
+    camera.position.x = Math.max(-maxX, Math.min(maxX, camera.position.x));
+    camera.position.z = Math.max(minZ, Math.min(maxZ, camera.position.z));
+
+    const targetEyeY = camera.position.z < presbyteryZ + 0.8 ? 1.75 + presbyteryHeight : 1.75;
+    camera.position.y += (targetEyeY - camera.position.y) * 0.15;
+  }
+
+  if (vrMode && gyroEnabled) {
+    updateCameraFromGyro();
+  } else {
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+  }
+
+  if (vrMode && stereoEffect) {
+    stereoEffect.render(scene, camera);
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+animate();

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Chiesa di San Pietro — Ricostruzione 3D B/N VR</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/effects/StereoEffect.js"></script>
+</head>
+<body>
+  <div id="hud">
+    <div><b>Chiesa di San Pietro — Ricostruzione 3D B/N</b></div>
+    <div>Modellazione pezzo per pezzo: navata, volte, costoloni, ghirlande, cappelle a cassettoni, balaustre, cancello, pulpito, altare, croce e apparato.</div>
+    <div><b>PC:</b> <code>W A S D</code> o frecce per camminare, trascina con il mouse per guardare.</div>
+    <div><b>VR / Smartphone:</b> giroscopio in VR; tieni premuto lo schermo per avanzare, doppio tocco per arretrare.</div>
+  </div>
+
+  <div id="controls">
+    <button id="btnWalk" class="active">Camminata: ON</button>
+    <button id="btnFestive" class="active">Apparato Solenne: ON</button>
+    <button id="btnVR">Entra in VR</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
