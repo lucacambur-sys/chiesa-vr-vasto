@@ -495,6 +495,29 @@ function createCandelabrum(arms = 3, scale = 1.0) {
   return cand;
 }
 
+function createFestoon(width, sag = 0.35, dense = 14) {
+  const fest = new THREE.Group();
+  for (let i = 0; i <= dense; i++) {
+    const t = i / dense;
+    const x = (t - 0.5) * width;
+    const arch = Math.sin(t * Math.PI) * sag;
+    const y = -arch;
+
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), matGarlandLeaf);
+    leaf.scale.set(1.4, 0.75, 0.85);
+    leaf.position.set(x, y, 0);
+    leaf.rotation.z = (0.5 - t) * 0.7;
+    fest.add(leaf);
+
+    if (i % 2 === 0) {
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), matGarlandFlower);
+      flower.position.set(x, y + 0.02, 0.05);
+      fest.add(flower);
+    }
+  }
+  return fest;
+}
+
 function createFloorBronzeCandelabrum(scale = 1.0) {
   const g = new THREE.Group();
   g.scale.setScalar(scale);
@@ -547,11 +570,9 @@ function createFloorBronzeCandelabrum(scale = 1.0) {
   return g;
 }
 
-// Ricostruzione dettagliata della statua papale in trono + edicola + stemma + candelabri
 function createPapalStatueColumnMonument() {
   const mon = new THREE.Group();
 
-  // Piedistallo in marmo con specchiatura scura e stemma papale
   const plinthBase = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.22, 1.38), matLightMarble);
   plinthBase.position.set(0, 0.11, 0.15);
   plinthBase.castShadow = true;
@@ -567,7 +588,6 @@ function createPapalStatueColumnMonument() {
   plinthPanel.position.set(0, 0.75, 0.73);
   mon.add(plinthPanel);
 
-  // Stemma papale in rilievo con chiavi incrociate
   const crestShield = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.09, 8), matLightMarble);
   crestShield.rotation.x = Math.PI / 2;
   crestShield.scale.set(1, 1, 1.15);
@@ -590,7 +610,6 @@ function createPapalStatueColumnMonument() {
   plinthCap.castShadow = true;
   mon.add(plinthCap);
 
-  // Pannello marmoreo retrostante incorniciato sul pilastro
   const backSlab = new THREE.Mesh(new THREE.BoxGeometry(2.38, 4.55, 0.14), matLightMarble);
   backSlab.position.set(0, 3.65, -0.36);
   mon.add(backSlab);
@@ -599,7 +618,6 @@ function createPapalStatueColumnMonument() {
   innerMarble.position.set(0, 3.65, -0.28);
   mon.add(innerMarble);
 
-  // Baldacchino superiore con dentelli / frangia
   const canopyBeam = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 1.42), matLightMarble);
   canopyBeam.position.set(0, 5.95, 0.18);
   canopyBeam.castShadow = true;
@@ -623,7 +641,6 @@ function createPapalStatueColumnMonument() {
     });
   }
 
-  // Trono ligneo alle spalle della statua
   const throneSeat = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 0.88), matWood);
   throneSeat.position.set(0, 1.98, 0.08);
   mon.add(throneSeat);
@@ -642,11 +659,9 @@ function createPapalStatueColumnMonument() {
     mon.add(finial);
   });
 
-  // Statua papale in trono
   const statue = new THREE.Group();
   statue.position.set(0, 1.43, 0.12);
 
-  // Veste inferiore e bordo dorato
   const alb = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.22, 18), matVestmentWhite);
   alb.position.set(0, 0.61, 0);
   alb.castShadow = true;
@@ -657,7 +672,6 @@ function createPapalStatueColumnMonument() {
   hemGold.position.set(0, 0.08, 0);
   statue.add(hemGold);
 
-  // Mantello / piviale ricamato con bordi dorati
   const cope = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.68, 1.18, 20, 1, true, Math.PI * 0.18, Math.PI * 1.64), matCopeBrooch);
   cope.position.set(0, 0.72, 0.02);
   cope.castShadow = true;
@@ -670,12 +684,10 @@ function createPapalStatueColumnMonument() {
     statue.add(border);
   });
 
-  // Stola centrale scura e pettorale
   const stole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.92, 0.12), matDarkMarble);
   stole.position.set(0, 0.84, 0.34);
   statue.add(stole);
 
-  // Braccio destro benedicente e mano sinistra sul petto
   const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.56, 10), matCopeBrooch);
   rightArm.position.set(0.42, 1.02, 0.26);
   rightArm.rotation.z = -0.35;
@@ -690,7 +702,6 @@ function createPapalStatueColumnMonument() {
   leftHand.position.set(-0.18, 1.04, 0.44);
   statue.add(leftHand);
 
-  // Testa, barba e infule
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), matSkin);
   head.position.set(0, 1.54, 0.1);
   head.castShadow = true;
@@ -708,7 +719,6 @@ function createPapalStatueColumnMonument() {
     statue.add(infula);
   });
 
-  // Triregno (tiara papale a 3 corone)
   const tiara = new THREE.Group();
   tiara.position.set(0, 1.66, 0.1);
 
@@ -738,14 +748,12 @@ function createPapalStatueColumnMonument() {
   statue.add(tiara);
   mon.add(statue);
 
-  // Coppia di candelabri monumentali ai lati della colonna
   [-1, 1].forEach((side) => {
     const cand = createFloorBronzeCandelabrum(1.02);
     cand.position.set(side * 1.52, 0, 0.55);
     mon.add(cand);
   });
 
-  // Luce calda dedicata alla statua
   const statueLight = new THREE.PointLight(0xffd28a, 0.85, 10, 1.7);
   statueLight.position.set(0, 3.6, 1.45);
   mon.add(statueLight);
