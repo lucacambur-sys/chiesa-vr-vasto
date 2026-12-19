@@ -924,7 +924,8 @@ function createHolySepulchreMonument() {
   canopyRoof.position.y = 1.28;
   catafalque.add(canopyRoof);
 
-  const bodyVelato = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.22, 8, 14), matVestmentWhite);
+  const bodyVelato = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.48, 14), matVestmentWhite);
+
   bodyVelato.rotation.x = Math.PI / 2;
   bodyVelato.position.y = 1.12;
   catafalque.add(bodyVelato);
