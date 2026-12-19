@@ -197,6 +197,36 @@ function makeSacredPortraitTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+function makeCopeEmbroideryTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#6f2328';
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = '#d8ad48';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(10, 10, 236, 236);
+
+  ctx.strokeStyle = '#e8c76e';
+  ctx.lineWidth = 3;
+  for (let y = 44; y <= 212; y += 42) {
+    for (let x = 44; x <= 212; x += 42) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 12);
+      ctx.lineTo(x + 9, y);
+      ctx.lineTo(x, y + 12);
+      ctx.lineTo(x - 9, y);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+
+  return new THREE.CanvasTexture(c);
+}
+
 const matPlaster = new THREE.MeshStandardMaterial({
   map: makeStoneTexture(202, 185, 158, 11, false, 4, 3),
   roughness: 0.88,
@@ -246,6 +276,12 @@ const matGold = new THREE.MeshStandardMaterial({
   color: 0xb8892e,
   roughness: 0.38,
   metalness: 0.6
+});
+
+const matBronze = new THREE.MeshStandardMaterial({
+  color: 0x3b3128,
+  roughness: 0.52,
+  metalness: 0.52
 });
 
 const matWood = new THREE.MeshStandardMaterial({
@@ -333,10 +369,23 @@ const matSkin = new THREE.MeshStandardMaterial({
   metalness: 0.02
 });
 
+const matBeard = new THREE.MeshStandardMaterial({
+  color: 0xc9c3ba,
+  roughness: 0.88,
+  metalness: 0.02
+});
+
 const matVestmentWhite = new THREE.MeshStandardMaterial({
   color: 0xe6dfd0,
   roughness: 0.82,
   metalness: 0.04
+});
+
+const matCopeBrooch = new THREE.MeshStandardMaterial({
+  map: makeCopeEmbroideryTexture(),
+  roughness: 0.62,
+  metalness: 0.25,
+  side: THREE.DoubleSide
 });
 
 // =========================================================================
@@ -446,27 +495,262 @@ function createCandelabrum(arms = 3, scale = 1.0) {
   return cand;
 }
 
-function createFestoon(width, sag = 0.35, dense = 14) {
-  const fest = new THREE.Group();
-  for (let i = 0; i <= dense; i++) {
-    const t = i / dense;
-    const x = (t - 0.5) * width;
-    const arch = Math.sin(t * Math.PI) * sag;
-    const y = -arch;
+function createFloorBronzeCandelabrum(scale = 1.0) {
+  const g = new THREE.Group();
+  g.scale.setScalar(scale);
 
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), matGarlandLeaf);
-    leaf.scale.set(1.4, 0.75, 0.85);
-    leaf.position.set(x, y, 0);
-    leaf.rotation.z = (0.5 - t) * 0.7;
-    fest.add(leaf);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.22, 6), matDarkMarble);
+  base.position.y = 0.11;
+  base.castShadow = true;
+  g.add(base);
 
-    if (i % 2 === 0) {
-      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), matGarlandFlower);
-      flower.position.set(x, y + 0.02, 0.05);
-      fest.add(flower);
-    }
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.16, 12), matBronze);
+  foot.position.y = 0.3;
+  g.add(foot);
+
+  const stemHeights = [
+    { y: 0.56, rTop: 0.15, rBot: 0.19, h: 0.36 },
+    { y: 0.96, rTop: 0.09, rBot: 0.13, h: 0.48 },
+    { y: 1.38, rTop: 0.17, rBot: 0.11, h: 0.38 },
+    { y: 1.72, rTop: 0.08, rBot: 0.12, h: 0.34 }
+  ];
+  stemHeights.forEach((s) => {
+    const part = new THREE.Mesh(new THREE.CylinderGeometry(s.rTop, s.rBot, s.h, 14), matBronze);
+    part.position.y = s.y;
+    part.castShadow = true;
+    g.add(part);
+  });
+
+  const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.18, 0.14, 16), matBronze);
+  pan.position.y = 1.94;
+  g.add(pan);
+
+  const candleSpecs = [
+    { x: -0.22, z: 0.08, h: 0.68 },
+    { x: 0.0, z: -0.1, h: 0.88 },
+    { x: 0.22, z: 0.08, h: 0.72 }
+  ];
+  candleSpecs.forEach((c) => {
+    const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.06, 10), matGold);
+    holder.position.set(c.x, 2.02, c.z);
+    g.add(holder);
+
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, c.h, 10), matVestmentWhite);
+    wax.position.set(c.x, 2.05 + c.h / 2, c.z);
+    g.add(wax);
+
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), matGold);
+    flame.position.set(c.x, 2.09 + c.h, c.z);
+    g.add(flame);
+  });
+
+  return g;
+}
+
+// Ricostruzione dettagliata della statua papale in trono + edicola + stemma + candelabri
+function createPapalStatueColumnMonument() {
+  const mon = new THREE.Group();
+
+  // Piedistallo in marmo con specchiatura scura e stemma papale
+  const plinthBase = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.22, 1.38), matLightMarble);
+  plinthBase.position.set(0, 0.11, 0.15);
+  plinthBase.castShadow = true;
+  plinthBase.receiveShadow = true;
+  mon.add(plinthBase);
+
+  const plinthBody = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.06, 1.18), matLightMarble);
+  plinthBody.position.set(0, 0.75, 0.15);
+  plinthBody.castShadow = true;
+  mon.add(plinthBody);
+
+  const plinthPanel = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.82, 0.08), matDarkMarble);
+  plinthPanel.position.set(0, 0.75, 0.73);
+  mon.add(plinthPanel);
+
+  // Stemma papale in rilievo con chiavi incrociate
+  const crestShield = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.09, 8), matLightMarble);
+  crestShield.rotation.x = Math.PI / 2;
+  crestShield.scale.set(1, 1, 1.15);
+  crestShield.position.set(0, 0.76, 0.79);
+  mon.add(crestShield);
+
+  const crestCrown = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.09), matGold);
+  crestCrown.position.set(0, 1.01, 0.79);
+  mon.add(crestCrown);
+
+  [-0.08, 0.08].forEach((kx) => {
+    const keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 8), matGold);
+    keyShaft.position.set(0, 0.74, 0.81);
+    keyShaft.rotation.z = kx < 0 ? 0.65 : -0.65;
+    mon.add(keyShaft);
+  });
+
+  const plinthCap = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.16, 1.44), matLightMarble);
+  plinthCap.position.set(0, 1.35, 0.15);
+  plinthCap.castShadow = true;
+  mon.add(plinthCap);
+
+  // Pannello marmoreo retrostante incorniciato sul pilastro
+  const backSlab = new THREE.Mesh(new THREE.BoxGeometry(2.38, 4.55, 0.14), matLightMarble);
+  backSlab.position.set(0, 3.65, -0.36);
+  mon.add(backSlab);
+
+  const innerMarble = new THREE.Mesh(new THREE.BoxGeometry(1.92, 4.02, 0.06), matStone);
+  innerMarble.position.set(0, 3.65, -0.28);
+  mon.add(innerMarble);
+
+  // Baldacchino superiore con dentelli / frangia
+  const canopyBeam = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 1.42), matLightMarble);
+  canopyBeam.position.set(0, 5.95, 0.18);
+  canopyBeam.castShadow = true;
+  mon.add(canopyBeam);
+
+  const dentilCount = 17;
+  for (let i = 0; i < dentilCount; i++) {
+    const dx = -1.24 + (i / (dentilCount - 1)) * 2.48;
+    const dentFront = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 4), matStone);
+    dentFront.rotation.x = Math.PI;
+    dentFront.position.set(dx, 5.66, 0.82);
+    mon.add(dentFront);
   }
-  return fest;
+  for (let j = 0; j < 8; j++) {
+    const dz = -0.32 + (j / 7) * 1.05;
+    [-1, 1].forEach((s) => {
+      const dentSide = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.22, 4), matStone);
+      dentSide.rotation.x = Math.PI;
+      dentSide.position.set(s * 1.26, 5.68, dz);
+      mon.add(dentSide);
+    });
+  }
+
+  // Trono ligneo alle spalle della statua
+  const throneSeat = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 0.88), matWood);
+  throneSeat.position.set(0, 1.98, 0.08);
+  mon.add(throneSeat);
+
+  const throneBack = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.95, 0.14), matWood);
+  throneBack.position.set(0, 2.95, -0.22);
+  mon.add(throneBack);
+
+  [-0.48, 0.48].forEach((tx) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.15, 10), matWood);
+    post.position.set(tx, 3.05, -0.18);
+    mon.add(post);
+
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), matGold);
+    finial.position.set(tx, 4.16, -0.18);
+    mon.add(finial);
+  });
+
+  // Statua papale in trono
+  const statue = new THREE.Group();
+  statue.position.set(0, 1.43, 0.12);
+
+  // Veste inferiore e bordo dorato
+  const alb = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.22, 18), matVestmentWhite);
+  alb.position.set(0, 0.61, 0);
+  alb.castShadow = true;
+  statue.add(alb);
+
+  const hemGold = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.055, 8, 24), matGold);
+  hemGold.rotation.x = Math.PI / 2;
+  hemGold.position.set(0, 0.08, 0);
+  statue.add(hemGold);
+
+  // Mantello / piviale ricamato con bordi dorati
+  const cope = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.68, 1.18, 20, 1, true, Math.PI * 0.18, Math.PI * 1.64), matCopeBrooch);
+  cope.position.set(0, 0.72, 0.02);
+  cope.castShadow = true;
+  statue.add(cope);
+
+  [-1, 1].forEach((side) => {
+    const border = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.18, 0.09), matGold);
+    border.position.set(side * 0.42, 0.72, 0.46);
+    border.rotation.y = side * -0.45;
+    statue.add(border);
+  });
+
+  // Stola centrale scura e pettorale
+  const stole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.92, 0.12), matDarkMarble);
+  stole.position.set(0, 0.84, 0.34);
+  statue.add(stole);
+
+  // Braccio destro benedicente e mano sinistra sul petto
+  const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.56, 10), matCopeBrooch);
+  rightArm.position.set(0.42, 1.02, 0.26);
+  rightArm.rotation.z = -0.35;
+  rightArm.rotation.x = 0.42;
+  statue.add(rightArm);
+
+  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matSkin);
+  rightHand.position.set(0.54, 1.28, 0.42);
+  statue.add(rightHand);
+
+  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matSkin);
+  leftHand.position.set(-0.18, 1.04, 0.44);
+  statue.add(leftHand);
+
+  // Testa, barba e infule
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), matSkin);
+  head.position.set(0, 1.54, 0.1);
+  head.castShadow = true;
+  statue.add(head);
+
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 10), matBeard);
+  beard.rotation.x = Math.PI;
+  beard.position.set(0, 1.41, 0.2);
+  statue.add(beard);
+
+  [-1, 1].forEach((s) => {
+    const infula = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.46, 0.03), matVestmentWhite);
+    infula.position.set(s * 0.24, 1.38, -0.04);
+    infula.rotation.z = s * 0.12;
+    statue.add(infula);
+  });
+
+  // Triregno (tiara papale a 3 corone)
+  const tiara = new THREE.Group();
+  tiara.position.set(0, 1.66, 0.1);
+
+  const tiaraCore = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.21, 0.56, 16), matVestmentWhite);
+  tiaraCore.position.y = 0.28;
+  tiara.add(tiaraCore);
+
+  [0.12, 0.28, 0.44].forEach((ry, idx) => {
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.2 - idx * 0.024, 0.026, 8, 20), matGold);
+    crown.rotation.x = Math.PI / 2;
+    crown.position.y = ry;
+    tiara.add(crown);
+  });
+
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), matGold);
+  orb.position.y = 0.61;
+  tiara.add(orb);
+
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.18, 0.028), matGold);
+  crossV.position.y = 0.72;
+  tiara.add(crossV);
+
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.028, 0.028), matGold);
+  crossH.position.y = 0.75;
+  tiara.add(crossH);
+
+  statue.add(tiara);
+  mon.add(statue);
+
+  // Coppia di candelabri monumentali ai lati della colonna
+  [-1, 1].forEach((side) => {
+    const cand = createFloorBronzeCandelabrum(1.02);
+    cand.position.set(side * 1.52, 0, 0.55);
+    mon.add(cand);
+  });
+
+  // Luce calda dedicata alla statua
+  const statueLight = new THREE.PointLight(0xffd28a, 0.85, 10, 1.7);
+  statueLight.position.set(0, 3.6, 1.45);
+  mon.add(statueLight);
+
+  return mon;
 }
 
 function createStatue(height = 1.65) {
@@ -1290,6 +1574,12 @@ for (let cBay = 1; cBay <= 3; cBay++) {
 const rightChandelier = createChandelier();
 rightChandelier.position.set(naveWidth / 2 - 1.4, 5.2, zStart - 3 - bayStep * 3.5);
 church.add(rightChandelier);
+
+// Statua papale in trono ricostruita su una colonna della navata
+const papalColumnMonument = createPapalStatueColumnMonument();
+papalColumnMonument.position.set(naveWidth / 2 - 0.15, 0, zStart - 3 - bayStep * 3.0);
+papalColumnMonument.rotation.y = -Math.PI / 2;
+church.add(papalColumnMonument);
 
 // Cappella storica ricostruita a colori nella navata sinistra
 const leftChapel = createLeftChapelMonument();
