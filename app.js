@@ -505,7 +505,6 @@ function createChandelier() {
   return ch;
 }
 
-// Pannello ornamentale in rilievo ("ricamo" in stile chiesa) per le pareti
 function createWallEmbroidery(width = 2.6, height = 4.2) {
   const g = new THREE.Group();
 
@@ -526,7 +525,6 @@ function createWallEmbroidery(width = 2.6, height = 4.2) {
     g.add(sideBar);
   });
 
-  // Medaglione e croce decorativa dorata al centro della specchiatura
   const medallion = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 8, 24), matGold);
   medallion.rotation.y = Math.PI / 2;
   medallion.position.set(0.055, 0.4, 0);
@@ -543,16 +541,13 @@ function createWallEmbroidery(width = 2.6, height = 4.2) {
   return g;
 }
 
-// Porta di ingresso monumentale sulla controfacciata
 function createEntranceDoor() {
   const door = new THREE.Group();
 
-  // Cornice esterna in pietra
   const surround = new THREE.Mesh(new THREE.BoxGeometry(4.2, 5.2, 0.4), matStone);
   surround.position.set(0, 2.6, 0);
   door.add(surround);
 
-  // Architrave e timpano classico
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.36, 0.58), matLightMarble);
   lintel.position.set(0, 5.25, -0.05);
   door.add(lintel);
@@ -563,26 +558,22 @@ function createEntranceDoor() {
   pediment.position.set(0, 5.9, -0.05);
   door.add(pediment);
 
-  // Battenti doppi in legno scuro intagliato
   [-1, 1].forEach((side) => {
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.56, 4.6, 0.14), matDoorWood);
     leaf.position.set(side * 0.8, 2.3, -0.18);
     door.add(leaf);
 
-    // Formelle intagliate
     [1.2, 2.6, 3.8].forEach((py) => {
       const panel = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.85, 0.05), matWood);
       panel.position.set(side * 0.8, py, -0.26);
       door.add(panel);
     });
 
-    // Maniglia in ottone dorato
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 10), matGold);
     handle.position.set(side * 0.18, 1.35, -0.31);
     door.add(handle);
   });
 
-  // Rosone luminoso circolare sopra il portale
   const roseFrame = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.16, 12, 32), matStone);
   roseFrame.position.set(0, 8.8, -0.22);
   door.add(roseFrame);
@@ -603,7 +594,6 @@ function createEntranceDoor() {
   return door;
 }
 
-// Persona seduta ai banchi
 function createSeatedPerson(coatHex = 0x364459, hairHex = 0x2b1d14) {
   const person = new THREE.Group();
 
@@ -611,7 +601,6 @@ function createSeatedPerson(coatHex = 0x364459, hairHex = 0x2b1d14) {
   const matHair = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.9, metalness: 0.02 });
   const matPants = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.85, metalness: 0.03 });
 
-  // Gambe piegate (cosce + stinchi)
   [-0.09, 0.09].forEach((lx) => {
     const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.38), matPants);
     thigh.position.set(lx, 0.52, -0.02);
@@ -622,14 +611,12 @@ function createSeatedPerson(coatHex = 0x364459, hairHex = 0x2b1d14) {
     person.add(shin);
   });
 
-  // Busto leggermente appoggiato allo schienale del banco
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.58, 12), matCoat);
   torso.position.set(0, 0.84, 0.07);
   torso.rotation.x = -0.06;
   torso.castShadow = true;
   person.add(torso);
 
-  // Braccia
   [-0.2, 0.2].forEach((ax) => {
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.42, 8), matCoat);
     arm.position.set(ax, 0.78, -0.04);
@@ -638,7 +625,6 @@ function createSeatedPerson(coatHex = 0x364459, hairHex = 0x2b1d14) {
     person.add(arm);
   });
 
-  // Testa e capelli
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 12), matSkin);
   head.position.set(0, 1.24, 0.06);
   head.castShadow = true;
@@ -652,22 +638,18 @@ function createSeatedPerson(coatHex = 0x364459, hairHex = 0x2b1d14) {
   return person;
 }
 
-// Sacerdote all'altare che celebra la messa
 function createPriest() {
   const priest = new THREE.Group();
 
-  // Camice/casula bianca
   const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.38, 16), matVestmentWhite);
   robe.position.set(0, 0.69, 0);
   robe.castShadow = true;
   priest.add(robe);
 
-  // Stola dorata sul petto
   const stole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.08, 0.42), matGold);
   stole.position.set(0, 0.8, 0.05);
   priest.add(stole);
 
-  // Braccia leggermente aperte nel gesto liturgico
   [-1, 1].forEach((side) => {
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.48, 10), matVestmentWhite);
     sleeve.position.set(side * 0.32, 1.12, 0.18);
@@ -680,7 +662,6 @@ function createPriest() {
     priest.add(hand);
   });
 
-  // Testa e capelli
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 14), matSkin);
   head.position.set(0, 1.52, 0);
   head.castShadow = true;
@@ -928,6 +909,180 @@ function createCornerAltarMonument() {
 }
 
 // =========================================================================
+// CAPPELLA STORICA RICOSTRUITA A COLORI (NAVATA SINISTRA)
+// =========================================================================
+function createLeftChapelMonument() {
+  const chapel = new THREE.Group();
+
+  const stepFront = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.24, 1.35), matLightMarble);
+  stepFront.position.set(0, 0.12, 2.35);
+  stepFront.receiveShadow = true;
+  chapel.add(stepFront);
+
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.34, 3.8), matStone);
+  platform.position.set(0, 0.17, 0.25);
+  platform.receiveShadow = true;
+  chapel.add(platform);
+
+  const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 4.4), matCarpet);
+  runner.rotation.x = -Math.PI / 2;
+  runner.position.set(0, 0.348, 0.55);
+  chapel.add(runner);
+
+  [-1, 1].forEach((side) => {
+    const railGroup = new THREE.Group();
+    railGroup.position.set(side * 1.68, 0.24, 2.35);
+
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.06, 0.08), matIron);
+    topBar.position.y = 0.86;
+    railGroup.add(topBar);
+
+    const botBar = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.06, 0.08), matIron);
+    botBar.position.y = 0.12;
+    railGroup.add(botBar);
+
+    const ovals = 5;
+    for (let i = 0; i < ovals; i++) {
+      const ox = -0.7 + (i / (ovals - 1)) * 1.4;
+      const oval = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 8, 18), matIron);
+      oval.scale.set(0.85, 1.65, 1);
+      oval.position.set(ox, 0.49, 0);
+      railGroup.add(oval);
+    }
+
+    [-0.42, 0.42].forEach((cx) => {
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.13, 14), matChairFabric);
+      cushion.position.set(cx, 0.065, 0.18);
+      railGroup.add(cushion);
+    });
+
+    chapel.add(railGroup);
+  });
+
+  [-1, 1].forEach((side) => {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.68, 5.8, 0.72), matDarkMarble);
+    pier.position.set(side * 2.48, 3.1, 1.35);
+    chapel.add(pier);
+
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.92), matStone);
+    cap.position.set(side * 2.48, 5.95, 1.35);
+    chapel.add(cap);
+
+    const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.56), matLightMarble);
+    emblem.position.set(side * 2.16, 4.75, 1.35);
+    chapel.add(emblem);
+
+    const nicheFrame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 1.05), matStone);
+    nicheFrame.position.set(side * 2.28, 2.35, 0.55);
+    chapel.add(nicheFrame);
+
+    const st = createStatue(1.35);
+    st.scale.setScalar(0.75);
+    st.position.set(side * 2.02, 0.34, 0.55);
+    chapel.add(st);
+  });
+
+  const frontArch = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.24, 12, 36, Math.PI), matStone);
+  frontArch.position.set(0, 5.85, 1.35);
+  chapel.add(frontArch);
+
+  const backDome = new THREE.Mesh(
+    new THREE.SphereGeometry(2.45, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    matCoffer
+  );
+  backDome.position.set(0, 5.75, -0.55);
+  chapel.add(backDome);
+
+  const canopyGroup = new THREE.Group();
+  canopyGroup.position.set(0, 6.55, 0.65);
+
+  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.09, 12, 28), matGold);
+  crownRing.rotation.x = Math.PI / 2;
+  canopyGroup.add(crownRing);
+
+  const crownTop = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 10, 20), matGold);
+  crownTop.rotation.x = Math.PI / 2;
+  crownTop.position.y = 0.55;
+  canopyGroup.add(crownTop);
+
+  for (let d = 0; d < 8; d++) {
+    const ang = (d / 8) * Math.PI * 2;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(ang) * 0.68, 0, Math.sin(ang) * 0.68),
+      new THREE.Vector3(Math.cos(ang) * 1.45, -1.25, Math.sin(ang) * 1.45),
+      new THREE.Vector3(Math.cos(ang) * 2.05, -2.85, Math.sin(ang) * 2.05)
+    ]);
+    const veil = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.14, 8, false), matVestmentWhite);
+    canopyGroup.add(veil);
+  }
+
+  const canopyFest = createFestoon(3.4, 0.35, 16);
+  canopyFest.position.set(0, -0.95, 0.95);
+  canopyGroup.add(canopyFest);
+
+  chapel.add(canopyGroup);
+
+  const altarBaseY = 0.34;
+  const altarTable = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.96, 1.05), matLightMarble);
+  altarTable.position.set(0, altarBaseY + 0.48, -0.45);
+  altarTable.castShadow = true;
+  chapel.add(altarTable);
+
+  const frontal = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.66, 1.1), matGold);
+  frontal.position.set(0, altarBaseY + 0.5, -0.45);
+  chapel.add(frontal);
+
+  const frontalInner = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.46, 1.13), matVestmentWhite);
+  frontalInner.position.set(0, altarBaseY + 0.5, -0.45);
+  chapel.add(frontalInner);
+
+  const reredos = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.2, 0.28), matLightMarble);
+  reredos.position.set(0, altarBaseY + 2.4, -1.15);
+  chapel.add(reredos);
+
+  [-1.05, 1.05].forEach((cx) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.7, 14), matStone);
+    col.position.set(cx, altarBaseY + 2.35, -0.95);
+    chapel.add(col);
+  });
+
+  const sunburst = new THREE.Group();
+  sunburst.position.set(0, altarBaseY + 2.65, -0.94);
+
+  const rays = 18;
+  for (let r = 0; r < rays; r++) {
+    const ang = (r / rays) * Math.PI * 2;
+    const ray = new THREE.Mesh(new THREE.ConeGeometry(0.055, 1.05, 6), matGold);
+    ray.position.set(Math.cos(ang) * 0.45, Math.sin(ang) * 0.45, 0);
+    ray.rotation.z = ang - Math.PI / 2;
+    sunburst.add(ray);
+  }
+
+  const tabernacle = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), matVestmentWhite);
+  tabernacle.scale.set(1.1, 1.25, 0.85);
+  tabernacle.position.set(0, -0.35, 0.18);
+  sunburst.add(tabernacle);
+
+  chapel.add(sunburst);
+
+  [-1.05, -0.58, 0.58, 1.05].forEach((cx, i) => {
+    const cand = createCandelabrum(i % 2 === 0 ? 3 : 1, 0.92);
+    cand.position.set(cx, altarBaseY + 0.96, -0.18);
+    chapel.add(cand);
+  });
+
+  const altarFest = createFestoon(2.7, 0.22, 14);
+  altarFest.position.set(0, altarBaseY + 1.08, 0.05);
+  chapel.add(altarFest);
+
+  const chapelLight = new THREE.PointLight(0xffcf87, 0.9, 14, 1.6);
+  chapelLight.position.set(0, 4.4, 0.8);
+  chapel.add(chapelLight);
+
+  return chapel;
+}
+
+// =========================================================================
 // 4. STRUTTURA ORGANICA UNIFORME CON RICAMI SULLE PARETI
 // =========================================================================
 const church = new THREE.Group();
@@ -989,7 +1144,6 @@ church.add(uniformRoof);
   outerWall.receiveShadow = true;
   church.add(outerWall);
 
-  // Zoccolatura e cornice orizzontale dorata lungo tutte le pareti perimetrali
   const dado = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, naveLength - 0.6), matDarkMarble);
   dado.position.set(side * (totalHalfSpan - 0.25), 0.675, zCenter);
   church.add(dado);
@@ -1068,7 +1222,6 @@ for (let i = 0; i <= bays; i++) {
       sideVault.position.set(xSideCenter, wallHeight - 3.6, zMid);
       church.add(sideVault);
 
-      // Ricamo/specchiatura decorativa in pietra e oro sulle pareti esterne
       const embroidery = createWallEmbroidery(bayStep * 0.72, 4.1);
       embroidery.position.set(side * (totalHalfSpan - 0.24), 3.75, zMid);
       if (side > 0) embroidery.rotation.y = Math.PI;
@@ -1105,7 +1258,6 @@ for (let r = 0; r < pewRows; r++) {
     pew.position.set(side * 3.15, 0, pz);
     church.add(pew);
 
-    // Fedeli distribuiti in modo naturale nei banchi
     [-0.75, 0.0, 0.75].forEach((seatOffset, idx) => {
       if ((r + idx + (side > 0 ? 1 : 0)) % 2 === 0 || (r === 1 && idx === 1)) {
         const coat = coatPalette[(r * 3 + idx * 2 + (side > 0 ? 1 : 0)) % coatPalette.length];
@@ -1139,7 +1291,13 @@ const rightChandelier = createChandelier();
 rightChandelier.position.set(naveWidth / 2 - 1.4, 5.2, zStart - 3 - bayStep * 3.5);
 church.add(rightChandelier);
 
-// Appiccicato al muro destro con la schiena sul muro e rivolto verso la navata (-X)
+// Cappella storica ricostruita a colori nella navata sinistra
+const leftChapel = createLeftChapelMonument();
+leftChapel.position.set(-(totalHalfSpan - 1.55), 0, zStart - 3 - bayStep * 1.5);
+leftChapel.rotation.y = Math.PI / 2;
+church.add(leftChapel);
+
+// Monumento appiccicato al muro destro con la schiena sul muro e rivolto verso la navata (-X)
 const cornerMonument = createCornerAltarMonument();
 cornerMonument.position.set(totalHalfSpan - 1.45, 0, zStart - 3 - bayStep * 0.5);
 cornerMonument.rotation.y = -Math.PI / 2;
@@ -1263,7 +1421,6 @@ const paliottoInner = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.34, 1.44), ma
 paliottoInner.position.set(0, altarY + 0.56, 0.01);
 altarGroup.add(paliottoInner);
 
-// Messale aperto sulla mensa dell'altare
 const missalStand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.28), matDrapery);
 missalStand.position.set(0, altarY + 1.16, 0.2);
 missalStand.rotation.x = 0.25;
@@ -1274,7 +1431,6 @@ missalPages.position.set(0, altarY + 1.18, 0.2);
 missalPages.rotation.x = 0.25;
 altarGroup.add(missalPages);
 
-// Il prete che celebra la messa rivolto verso l'assemblea
 const priest = createPriest();
 priest.position.set(0, altarY, -0.95);
 altarGroup.add(priest);
@@ -1442,7 +1598,6 @@ const apseDome = new THREE.Mesh(
 apseDome.position.set(0, wallHeight - 0.2, apseZ);
 church.add(apseDome);
 
-// Controfacciata con porta d'ingresso monumentale e rosone
 const backWall = new THREE.Mesh(new THREE.BoxGeometry(totalHalfSpan * 2, roofTopY, 0.6), matPlaster);
 backWall.position.set(0, roofTopY / 2, zStart + 0.25);
 church.add(backWall);
