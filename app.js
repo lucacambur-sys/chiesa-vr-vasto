@@ -227,6 +227,27 @@ function makeCopeEmbroideryTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+function makeInriTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#e8e0cf';
+  ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = '#b8892e';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(6, 6, 244, 84);
+
+  ctx.fillStyle = '#241d19';
+  ctx.font = 'bold 48px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('INRI', 128, 51);
+
+  return new THREE.CanvasTexture(c);
+}
+
 const matPlaster = new THREE.MeshStandardMaterial({
   map: makeStoneTexture(202, 185, 158, 11, false, 4, 3),
   roughness: 0.88,
@@ -388,6 +409,19 @@ const matCopeBrooch = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide
 });
 
+const matMourningBlack = new THREE.MeshStandardMaterial({
+  color: 0x1d1b1c,
+  roughness: 0.88,
+  metalness: 0.04,
+  side: THREE.DoubleSide
+});
+
+const matInriSign = new THREE.MeshStandardMaterial({
+  map: makeInriTexture(),
+  roughness: 0.65,
+  metalness: 0.1
+});
+
 // =========================================================================
 // 3. ELEMENTI RIUTILIZZABILI COSTRUITI PEZZO PER PEZZO
 // =========================================================================
@@ -518,245 +552,198 @@ function createFestoon(width, sag = 0.35, dense = 14) {
   return fest;
 }
 
-function createFloorBronzeCandelabrum(scale = 1.0) {
+function createProcessionalLantern(scale = 1.0) {
   const g = new THREE.Group();
   g.scale.setScalar(scale);
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.22, 6), matDarkMarble);
-  base.position.y = 0.11;
-  base.castShadow = true;
-  g.add(base);
-
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.16, 12), matBronze);
-  foot.position.y = 0.3;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.14, 10), matBronze);
+  foot.position.y = 0.07;
   g.add(foot);
 
-  const stemHeights = [
-    { y: 0.56, rTop: 0.15, rBot: 0.19, h: 0.36 },
-    { y: 0.96, rTop: 0.09, rBot: 0.13, h: 0.48 },
-    { y: 1.38, rTop: 0.17, rBot: 0.11, h: 0.38 },
-    { y: 1.72, rTop: 0.08, rBot: 0.12, h: 0.34 }
-  ];
-  stemHeights.forEach((s) => {
-    const part = new THREE.Mesh(new THREE.CylinderGeometry(s.rTop, s.rBot, s.h, 14), matBronze);
-    part.position.y = s.y;
-    part.castShadow = true;
-    g.add(part);
-  });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.045, 2.38, 10), matBronze);
+  pole.position.y = 1.24;
+  pole.castShadow = true;
+  g.add(pole);
 
-  const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.18, 0.14, 16), matBronze);
-  pan.position.y = 1.94;
-  g.add(pan);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.52, 6, 1, true), matGold);
+  cage.position.y = 2.66;
+  g.add(cage);
 
-  const candleSpecs = [
-    { x: -0.22, z: 0.08, h: 0.68 },
-    { x: 0.0, z: -0.1, h: 0.88 },
-    { x: 0.22, z: 0.08, h: 0.72 }
-  ];
-  candleSpecs.forEach((c) => {
-    const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.06, 10), matGold);
-    holder.position.set(c.x, 2.02, c.z);
-    g.add(holder);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.42, 8), matWindow);
+  core.position.y = 2.66;
+  g.add(core);
 
-    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, c.h, 10), matVestmentWhite);
-    wax.position.set(c.x, 2.05 + c.h / 2, c.z);
-    g.add(wax);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.26, 6), matBronze);
+  roof.position.y = 3.04;
+  g.add(roof);
 
-    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), matGold);
-    flame.position.set(c.x, 2.09 + c.h, c.z);
-    g.add(flame);
-  });
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.035), matGold);
+  crossV.position.y = 3.28;
+  g.add(crossV);
+
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.035), matGold);
+  crossH.position.y = 3.31;
+  g.add(crossH);
 
   return g;
 }
 
-function createPapalStatueColumnMonument() {
+// Ricostruzione dettagliata del sepolcro / apparato del Venerdì Santo[cite: 5]
+function createHolySepulchreMonument() {
   const mon = new THREE.Group();
 
-  const plinthBase = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.22, 1.38), matLightMarble);
-  plinthBase.position.set(0, 0.11, 0.15);
-  plinthBase.castShadow = true;
-  plinthBase.receiveShadow = true;
-  mon.add(plinthBase);
+  // Altare di sfondo con drappo scuro e colonne
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.9, 0.22), matBackdropDark);
+  backWall.position.set(0, 2.45, -1.25);
+  mon.add(backWall);
 
-  const plinthBody = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.06, 1.18), matLightMarble);
-  plinthBody.position.set(0, 0.75, 0.15);
-  plinthBody.castShadow = true;
-  mon.add(plinthBody);
+  [-1.78, 1.78].forEach((cx) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 4.4, 14), matDarkMarble);
+    col.position.set(cx, 2.25, -0.98);
+    mon.add(col);
 
-  const plinthPanel = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.82, 0.08), matDarkMarble);
-  plinthPanel.position.set(0, 0.75, 0.73);
-  mon.add(plinthPanel);
-
-  const crestShield = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.09, 8), matLightMarble);
-  crestShield.rotation.x = Math.PI / 2;
-  crestShield.scale.set(1, 1, 1.15);
-  crestShield.position.set(0, 0.76, 0.79);
-  mon.add(crestShield);
-
-  const crestCrown = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.09), matGold);
-  crestCrown.position.set(0, 1.01, 0.79);
-  mon.add(crestCrown);
-
-  [-0.08, 0.08].forEach((kx) => {
-    const keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 8), matGold);
-    keyShaft.position.set(0, 0.74, 0.81);
-    keyShaft.rotation.z = kx < 0 ? 0.65 : -0.65;
-    mon.add(keyShaft);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.52), matGold);
+    cap.position.set(cx, 4.45, -0.98);
+    mon.add(cap);
   });
 
-  const plinthCap = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.16, 1.44), matLightMarble);
-  plinthCap.position.set(0, 1.35, 0.15);
-  plinthCap.castShadow = true;
-  mon.add(plinthCap);
+  const altarMens = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.02, 0.96), matDarkMarble);
+  altarMens.position.set(0, 0.51, -0.65);
+  mon.add(altarMens);
 
-  const backSlab = new THREE.Mesh(new THREE.BoxGeometry(2.38, 4.55, 0.14), matLightMarble);
-  backSlab.position.set(0, 3.65, -0.36);
-  mon.add(backSlab);
+  const altarFest = createFestoon(2.9, 0.22, 12);
+  altarFest.position.set(0, 0.85, -0.14);
+  mon.add(altarFest);
 
-  const innerMarble = new THREE.Mesh(new THREE.BoxGeometry(1.92, 4.02, 0.06), matStone);
-  innerMarble.position.set(0, 3.65, -0.28);
-  mon.add(innerMarble);
+  // Croce con sudario bianco, targa INRI e ceri alti
+  const crossGroup = new THREE.Group();
+  crossGroup.position.set(0, 1.02, -0.52);
 
-  const canopyBeam = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 1.42), matLightMarble);
-  canopyBeam.position.set(0, 5.95, 0.18);
-  canopyBeam.castShadow = true;
-  mon.add(canopyBeam);
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.35, 0.14), matWood);
+  crossV.position.y = 1.18;
+  crossGroup.add(crossV);
 
-  const dentilCount = 17;
-  for (let i = 0; i < dentilCount; i++) {
-    const dx = -1.24 + (i / (dentilCount - 1)) * 2.48;
-    const dentFront = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 4), matStone);
-    dentFront.rotation.x = Math.PI;
-    dentFront.position.set(dx, 5.66, 0.82);
-    mon.add(dentFront);
-  }
-  for (let j = 0; j < 8; j++) {
-    const dz = -0.32 + (j / 7) * 1.05;
-    [-1, 1].forEach((s) => {
-      const dentSide = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.22, 4), matStone);
-      dentSide.rotation.x = Math.PI;
-      dentSide.position.set(s * 1.26, 5.68, dz);
-      mon.add(dentSide);
-    });
-  }
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.16, 0.14), matWood);
+  crossH.position.y = 1.88;
+  crossGroup.add(crossH);
 
-  const throneSeat = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 0.88), matWood);
-  throneSeat.position.set(0, 1.98, 0.08);
-  mon.add(throneSeat);
-
-  const throneBack = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.95, 0.14), matWood);
-  throneBack.position.set(0, 2.95, -0.22);
-  mon.add(throneBack);
-
-  [-0.48, 0.48].forEach((tx) => {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.15, 10), matWood);
-    post.position.set(tx, 3.05, -0.18);
-    mon.add(post);
-
-    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), matGold);
-    finial.position.set(tx, 4.16, -0.18);
-    mon.add(finial);
-  });
-
-  const statue = new THREE.Group();
-  statue.position.set(0, 1.43, 0.12);
-
-  const alb = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.22, 18), matVestmentWhite);
-  alb.position.set(0, 0.61, 0);
-  alb.castShadow = true;
-  statue.add(alb);
-
-  const hemGold = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.055, 8, 24), matGold);
-  hemGold.rotation.x = Math.PI / 2;
-  hemGold.position.set(0, 0.08, 0);
-  statue.add(hemGold);
-
-  const cope = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.68, 1.18, 20, 1, true, Math.PI * 0.18, Math.PI * 1.64), matCopeBrooch);
-  cope.position.set(0, 0.72, 0.02);
-  cope.castShadow = true;
-  statue.add(cope);
-
-  [-1, 1].forEach((side) => {
-    const border = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.18, 0.09), matGold);
-    border.position.set(side * 0.42, 0.72, 0.46);
-    border.rotation.y = side * -0.45;
-    statue.add(border);
-  });
-
-  const stole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.92, 0.12), matDarkMarble);
-  stole.position.set(0, 0.84, 0.34);
-  statue.add(stole);
-
-  const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.56, 10), matCopeBrooch);
-  rightArm.position.set(0.42, 1.02, 0.26);
-  rightArm.rotation.z = -0.35;
-  rightArm.rotation.x = 0.42;
-  statue.add(rightArm);
-
-  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matSkin);
-  rightHand.position.set(0.54, 1.28, 0.42);
-  statue.add(rightHand);
-
-  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matSkin);
-  leftHand.position.set(-0.18, 1.04, 0.44);
-  statue.add(leftHand);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), matSkin);
-  head.position.set(0, 1.54, 0.1);
-  head.castShadow = true;
-  statue.add(head);
-
-  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 10), matBeard);
-  beard.rotation.x = Math.PI;
-  beard.position.set(0, 1.41, 0.2);
-  statue.add(beard);
+  const inri = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.18), matInriSign);
+  inri.position.set(0, 2.18, 0.02);
+  crossGroup.add(inri);
 
   [-1, 1].forEach((s) => {
-    const infula = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.46, 0.03), matVestmentWhite);
-    infula.position.set(s * 0.24, 1.38, -0.04);
-    infula.rotation.z = s * 0.12;
-    statue.add(infula);
+    const shroudDrop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.92, 0.06), matVestmentWhite);
+    shroudDrop.position.set(s * 0.44, 1.38, 0.08);
+    shroudDrop.rotation.z = s * 0.08;
+    crossGroup.add(shroudDrop);
   });
 
-  const tiara = new THREE.Group();
-  tiara.position.set(0, 1.66, 0.1);
+  const shroudCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.44, 1.38, 0.12),
+    new THREE.Vector3(0, 0.96, 0.16),
+    new THREE.Vector3(0.44, 1.38, 0.12)
+  ]);
+  const shroudArc = new THREE.Mesh(new THREE.TubeGeometry(shroudCurve, 16, 0.085, 8, false), matVestmentWhite);
+  crossGroup.add(shroudArc);
 
-  const tiaraCore = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.21, 0.56, 16), matVestmentWhite);
-  tiaraCore.position.y = 0.28;
-  tiara.add(tiaraCore);
+  [-1.12, -0.62, 0.62, 1.12].forEach((cx) => {
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.28, 10), matGold);
+    stand.position.set(cx, 0.14, 0.24);
+    crossGroup.add(stand);
 
-  [0.12, 0.28, 0.44].forEach((ry, idx) => {
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.2 - idx * 0.024, 0.026, 8, 20), matGold);
-    crown.rotation.x = Math.PI / 2;
-    crown.position.y = ry;
-    tiara.add(crown);
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.48, 8), matVestmentWhite);
+    candle.position.set(cx, 1.0, 0.24);
+    crossGroup.add(candle);
+
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), matGold);
+    flame.position.set(cx, 1.78, 0.24);
+    crossGroup.add(flame);
   });
 
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), matGold);
-  orb.position.y = 0.61;
-  tiara.add(orb);
+  mon.add(crossGroup);
 
-  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.18, 0.028), matGold);
-  crossV.position.y = 0.72;
-  tiara.add(crossV);
+  // Cataletto centrale con drappo nero, frangia dorata e figura velata
+  const catafalque = new THREE.Group();
+  catafalque.position.set(0, 0, 0.72);
 
-  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.028, 0.028), matGold);
-  crossH.position.y = 0.75;
-  tiara.add(crossH);
+  const cataBase = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.88, 2.18), matMourningBlack);
+  cataBase.position.y = 0.44;
+  cataBase.castShadow = true;
+  catafalque.add(cataBase);
 
-  statue.add(tiara);
-  mon.add(statue);
+  const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.08, 2.24), matGold);
+  goldTrim.position.y = 0.82;
+  catafalque.add(goldTrim);
 
-  [-1, 1].forEach((side) => {
-    const cand = createFloorBronzeCandelabrum(1.02);
-    cand.position.set(side * 1.52, 0, 0.55);
-    mon.add(cand);
+  const laceCloth = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.14, 2.08), matVestmentWhite);
+  laceCloth.position.y = 0.94;
+  catafalque.add(laceCloth);
+
+  const canopyRoof = new THREE.Mesh(new THREE.ConeGeometry(1.18, 0.62, 4), matVestmentWhite);
+  canopyRoof.rotation.y = Math.PI / 4;
+  canopyRoof.scale.set(0.88, 1, 1.48);
+  canopyRoof.position.y = 1.28;
+  catafalque.add(canopyRoof);
+
+  const bodyVelato = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.22, 8, 14), matVestmentWhite);
+  bodyVelato.rotation.x = Math.PI / 2;
+  bodyVelato.position.y = 1.12;
+  catafalque.add(bodyVelato);
+
+  mon.add(catafalque);
+
+  // Addolorata su piedistallo drappeggiato a sinistra del sepolcro
+  const dolorosaGroup = new THREE.Group();
+  dolorosaGroup.position.set(-2.05, 0, -0.15);
+
+  const pedDraped = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.88, 1.12, 16), matDrapery);
+  pedDraped.position.y = 0.56;
+  dolorosaGroup.add(pedDraped);
+
+  const gown = new THREE.Mesh(new THREE.ConeGeometry(0.58, 1.62, 16), matCopeBrooch);
+  gown.position.y = 1.93;
+  gown.castShadow = true;
+  dolorosaGroup.add(gown);
+
+  const mantle = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.54, 1.32, 14, 1, true), matMourningBlack);
+  mantle.position.y = 2.05;
+  dolorosaGroup.add(mantle);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), matSkin);
+  head.position.y = 2.86;
+  dolorosaGroup.add(head);
+
+  const veil = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12, 0, Math.PI * 2, 0, Math.PI * 0.72), matMourningBlack);
+  veil.position.set(0, 2.88, -0.04);
+  dolorosaGroup.add(veil);
+
+  const hanky = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.04), matVestmentWhite);
+  hanky.position.set(0.12, 2.32, 0.34);
+  dolorosaGroup.add(hanky);
+
+  mon.add(dolorosaGroup);
+
+  // 4 lanterne processionali ai lati del cataletto
+  const lanternCoords = [
+    [-1.12, 0.18],
+    [1.12, 0.18],
+    [-1.25, 1.55],
+    [1.25, 1.55]
+  ];
+  lanternCoords.forEach(([lx, lz]) => {
+    const lantern = createProcessionalLantern(0.95);
+    lantern.position.set(lx, 0, lz);
+    mon.add(lantern);
   });
 
-  const statueLight = new THREE.PointLight(0xffd28a, 0.85, 10, 1.7);
-  statueLight.position.set(0, 3.6, 1.45);
-  mon.add(statueLight);
+  // Balaustra frontale a colonnine
+  const frontBal = createBalusterRow(4.2, 0.76);
+  frontBal.position.set(0, 0, 2.48);
+  mon.add(frontBal);
+
+  const sepLight = new THREE.PointLight(0xffcf87, 1.05, 12, 1.65);
+  sepLight.position.set(0, 3.2, 1.55);
+  mon.add(sepLight);
 
   return mon;
 }
@@ -1519,10 +1506,18 @@ for (let i = 0; i <= bays; i++) {
       if (side > 0) embroidery.rotation.y = Math.PI;
       church.add(embroidery);
 
-      if (i === 2) {
+      if (i === 2 && side < 0) {
         const statue = createStatue(1.55);
         statue.position.set(side * (totalHalfSpan - 0.72), 0, zMid);
         church.add(statue);
+      }
+
+      // Sepolcro / apparato del Venerdì Santo nella navata destra dove c'è spazio
+      if (i === 2 && side > 0) {
+        const sepulchre = createHolySepulchreMonument();
+        sepulchre.position.set(totalHalfSpan - 2.65, 0, zMid);
+        sepulchre.rotation.y = -Math.PI / 2;
+        church.add(sepulchre);
       }
 
       if (i === 1 || i === 3) {
@@ -1567,6 +1562,7 @@ for (let cBay = 1; cBay <= 3; cBay++) {
 
   [-1, 1].forEach((side) => {
     for (let sIdx = -1; sIdx <= 1; sIdx++) {
+      if (side > 0 && cBay === 2) continue;
       const ch = createChurchChair();
       ch.position.set(
         side * (naveWidth / 2 + 2.35),
