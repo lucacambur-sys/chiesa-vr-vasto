@@ -552,6 +552,249 @@ function createFestoon(width, sag = 0.35, dense = 14) {
   return fest;
 }
 
+function createFloorBronzeCandelabrum(scale = 1.0) {
+  const g = new THREE.Group();
+  g.scale.setScalar(scale);
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.22, 6), matDarkMarble);
+  base.position.y = 0.11;
+  base.castShadow = true;
+  g.add(base);
+
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.16, 12), matBronze);
+  foot.position.y = 0.3;
+  g.add(foot);
+
+  const stemHeights = [
+    { y: 0.56, rTop: 0.15, rBot: 0.19, h: 0.36 },
+    { y: 0.96, rTop: 0.09, rBot: 0.13, h: 0.48 },
+    { y: 1.38, rTop: 0.17, rBot: 0.11, h: 0.38 },
+    { y: 1.72, rTop: 0.08, rBot: 0.12, h: 0.34 }
+  ];
+  stemHeights.forEach((s) => {
+    const part = new THREE.Mesh(new THREE.CylinderGeometry(s.rTop, s.rBot, s.h, 14), matBronze);
+    part.position.y = s.y;
+    part.castShadow = true;
+    g.add(part);
+  });
+
+  const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.18, 0.14, 16), matBronze);
+  pan.position.y = 1.94;
+  g.add(pan);
+
+  const candleSpecs = [
+    { x: -0.22, z: 0.08, h: 0.68 },
+    { x: 0.0, z: -0.1, h: 0.88 },
+    { x: 0.22, z: 0.08, h: 0.72 }
+  ];
+  candleSpecs.forEach((c) => {
+    const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.06, 10), matGold);
+    holder.position.set(c.x, 2.02, c.z);
+    g.add(holder);
+
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, c.h, 10), matVestmentWhite);
+    wax.position.set(c.x, 2.05 + c.h / 2, c.z);
+    g.add(wax);
+
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), matGold);
+    flame.position.set(c.x, 2.09 + c.h, c.z);
+    g.add(flame);
+  });
+
+  return g;
+}
+
+function createPapalStatueColumnMonument() {
+  const mon = new THREE.Group();
+
+  const plinthBase = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.22, 1.38), matLightMarble);
+  plinthBase.position.set(0, 0.11, 0.15);
+  plinthBase.castShadow = true;
+  plinthBase.receiveShadow = true;
+  mon.add(plinthBase);
+
+  const plinthBody = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.06, 1.18), matLightMarble);
+  plinthBody.position.set(0, 0.75, 0.15);
+  plinthBody.castShadow = true;
+  mon.add(plinthBody);
+
+  const plinthPanel = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.82, 0.08), matDarkMarble);
+  plinthPanel.position.set(0, 0.75, 0.73);
+  mon.add(plinthPanel);
+
+  const crestShield = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.09, 8), matLightMarble);
+  crestShield.rotation.x = Math.PI / 2;
+  crestShield.scale.set(1, 1, 1.15);
+  crestShield.position.set(0, 0.76, 0.79);
+  mon.add(crestShield);
+
+  const crestCrown = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.09), matGold);
+  crestCrown.position.set(0, 1.01, 0.79);
+  mon.add(crestCrown);
+
+  [-0.08, 0.08].forEach((kx) => {
+    const keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 8), matGold);
+    keyShaft.position.set(0, 0.74, 0.81);
+    keyShaft.rotation.z = kx < 0 ? 0.65 : -0.65;
+    mon.add(keyShaft);
+  });
+
+  const plinthCap = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.16, 1.44), matLightMarble);
+  plinthCap.position.set(0, 1.35, 0.15);
+  plinthCap.castShadow = true;
+  mon.add(plinthCap);
+
+  const backSlab = new THREE.Mesh(new THREE.BoxGeometry(2.38, 4.55, 0.14), matLightMarble);
+  backSlab.position.set(0, 3.65, -0.36);
+  mon.add(backSlab);
+
+  const innerMarble = new THREE.Mesh(new THREE.BoxGeometry(1.92, 4.02, 0.06), matStone);
+  innerMarble.position.set(0, 3.65, -0.28);
+  mon.add(innerMarble);
+
+  const canopyBeam = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 1.42), matLightMarble);
+  canopyBeam.position.set(0, 5.95, 0.18);
+  canopyBeam.castShadow = true;
+  mon.add(canopyBeam);
+
+  const dentilCount = 17;
+  for (let i = 0; i < dentilCount; i++) {
+    const dx = -1.24 + (i / (dentilCount - 1)) * 2.48;
+    const dentFront = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 4), matStone);
+    dentFront.rotation.x = Math.PI;
+    dentFront.position.set(dx, 5.66, 0.82);
+    mon.add(dentFront);
+  }
+  for (let j = 0; j < 8; j++) {
+    const dz = -0.32 + (j / 7) * 1.05;
+    [-1, 1].forEach((s) => {
+      const dentSide = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.22, 4), matStone);
+      dentSide.rotation.x = Math.PI;
+      dentSide.position.set(s * 1.26, 5.68, dz);
+      mon.add(dentSide);
+    });
+  }
+
+  const throneSeat = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 0.88), matWood);
+  throneSeat.position.set(0, 1.98, 0.08);
+  mon.add(throneSeat);
+
+  const throneBack = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.95, 0.14), matWood);
+  throneBack.position.set(0, 2.95, -0.22);
+  mon.add(throneBack);
+
+  [-0.48, 0.48].forEach((tx) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.15, 10), matWood);
+    post.position.set(tx, 3.05, -0.18);
+    mon.add(post);
+
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), matGold);
+    finial.position.set(tx, 4.16, -0.18);
+    mon.add(finial);
+  });
+
+  const statue = new THREE.Group();
+  statue.position.set(0, 1.43, 0.12);
+
+  const alb = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 1.22, 18), matVestmentWhite);
+  alb.position.set(0, 0.61, 0);
+  alb.castShadow = true;
+  statue.add(alb);
+
+  const hemGold = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.055, 8, 24), matGold);
+  hemGold.rotation.x = Math.PI / 2;
+  hemGold.position.set(0, 0.08, 0);
+  statue.add(hemGold);
+
+  const cope = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.68, 1.18, 20, 1, true, Math.PI * 0.18, Math.PI * 1.64), matCopeBrooch);
+  cope.position.set(0, 0.72, 0.02);
+  cope.castShadow = true;
+  statue.add(cope);
+
+  [-1, 1].forEach((side) => {
+    const border = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.18, 0.09), matGold);
+    border.position.set(side * 0.42, 0.72, 0.46);
+    border.rotation.y = side * -0.45;
+    statue.add(border);
+  });
+
+  const stole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.92, 0.12), matDarkMarble);
+  stole.position.set(0, 0.84, 0.34);
+  statue.add(stole);
+
+  const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.56, 10), matCopeBrooch);
+  rightArm.position.set(0.42, 1.02, 0.26);
+  rightArm.rotation.z = -0.35;
+  rightArm.rotation.x = 0.42;
+  statue.add(rightArm);
+
+  const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matSkin);
+  rightHand.position.set(0.54, 1.28, 0.42);
+  statue.add(rightHand);
+
+  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matSkin);
+  leftHand.position.set(-0.18, 1.04, 0.44);
+  statue.add(leftHand);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), matSkin);
+  head.position.set(0, 1.54, 0.1);
+  head.castShadow = true;
+  statue.add(head);
+
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 10), matBeard);
+  beard.rotation.x = Math.PI;
+  beard.position.set(0, 1.41, 0.2);
+  statue.add(beard);
+
+  [-1, 1].forEach((s) => {
+    const infula = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.46, 0.03), matVestmentWhite);
+    infula.position.set(s * 0.24, 1.38, -0.04);
+    infula.rotation.z = s * 0.12;
+    statue.add(infula);
+  });
+
+  const tiara = new THREE.Group();
+  tiara.position.set(0, 1.66, 0.1);
+
+  const tiaraCore = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.21, 0.56, 16), matVestmentWhite);
+  tiaraCore.position.y = 0.28;
+  tiara.add(tiaraCore);
+
+  [0.12, 0.28, 0.44].forEach((ry, idx) => {
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.2 - idx * 0.024, 0.026, 8, 20), matGold);
+    crown.rotation.x = Math.PI / 2;
+    crown.position.y = ry;
+    tiara.add(crown);
+  });
+
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), matGold);
+  orb.position.y = 0.61;
+  tiara.add(orb);
+
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.18, 0.028), matGold);
+  crossV.position.y = 0.72;
+  tiara.add(crossV);
+
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.028, 0.028), matGold);
+  crossH.position.y = 0.75;
+  tiara.add(crossH);
+
+  statue.add(tiara);
+  mon.add(statue);
+
+  [-1, 1].forEach((side) => {
+    const cand = createFloorBronzeCandelabrum(1.02);
+    cand.position.set(side * 1.52, 0, 0.55);
+    mon.add(cand);
+  });
+
+  const statueLight = new THREE.PointLight(0xffd28a, 0.85, 10, 1.7);
+  statueLight.position.set(0, 3.6, 1.45);
+  mon.add(statueLight);
+
+  return mon;
+}
+
 function createProcessionalLantern(scale = 1.0) {
   const g = new THREE.Group();
   g.scale.setScalar(scale);
@@ -588,11 +831,9 @@ function createProcessionalLantern(scale = 1.0) {
   return g;
 }
 
-// Ricostruzione dettagliata del sepolcro / apparato del Venerdì Santo[cite: 5]
 function createHolySepulchreMonument() {
   const mon = new THREE.Group();
 
-  // Altare di sfondo con drappo scuro e colonne
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.9, 0.22), matBackdropDark);
   backWall.position.set(0, 2.45, -1.25);
   mon.add(backWall);
@@ -615,7 +856,6 @@ function createHolySepulchreMonument() {
   altarFest.position.set(0, 0.85, -0.14);
   mon.add(altarFest);
 
-  // Croce con sudario bianco, targa INRI e ceri alti
   const crossGroup = new THREE.Group();
   crossGroup.position.set(0, 1.02, -0.52);
 
@@ -662,7 +902,6 @@ function createHolySepulchreMonument() {
 
   mon.add(crossGroup);
 
-  // Cataletto centrale con drappo nero, frangia dorata e figura velata
   const catafalque = new THREE.Group();
   catafalque.position.set(0, 0, 0.72);
 
@@ -692,7 +931,6 @@ function createHolySepulchreMonument() {
 
   mon.add(catafalque);
 
-  // Addolorata su piedistallo drappeggiato a sinistra del sepolcro
   const dolorosaGroup = new THREE.Group();
   dolorosaGroup.position.set(-2.05, 0, -0.15);
 
@@ -723,7 +961,6 @@ function createHolySepulchreMonument() {
 
   mon.add(dolorosaGroup);
 
-  // 4 lanterne processionali ai lati del cataletto
   const lanternCoords = [
     [-1.12, 0.18],
     [1.12, 0.18],
@@ -736,7 +973,6 @@ function createHolySepulchreMonument() {
     mon.add(lantern);
   });
 
-  // Balaustra frontale a colonnine
   const frontBal = createBalusterRow(4.2, 0.76);
   frontBal.position.set(0, 0, 2.48);
   mon.add(frontBal);
@@ -1512,7 +1748,6 @@ for (let i = 0; i <= bays; i++) {
         church.add(statue);
       }
 
-      // Sepolcro / apparato del Venerdì Santo nella navata destra dove c'è spazio
       if (i === 2 && side > 0) {
         const sepulchre = createHolySepulchreMonument();
         sepulchre.position.set(totalHalfSpan - 2.65, 0, zMid);
@@ -1579,25 +1814,21 @@ const rightChandelier = createChandelier();
 rightChandelier.position.set(naveWidth / 2 - 1.4, 5.2, zStart - 3 - bayStep * 3.5);
 church.add(rightChandelier);
 
-// Statua papale in trono ricostruita su una colonna della navata
 const papalColumnMonument = createPapalStatueColumnMonument();
 papalColumnMonument.position.set(naveWidth / 2 - 0.15, 0, zStart - 3 - bayStep * 3.0);
 papalColumnMonument.rotation.y = -Math.PI / 2;
 church.add(papalColumnMonument);
 
-// Cappella storica ricostruita a colori nella navata sinistra
 const leftChapel = createLeftChapelMonument();
 leftChapel.position.set(-(totalHalfSpan - 1.55), 0, zStart - 3 - bayStep * 1.5);
 leftChapel.rotation.y = Math.PI / 2;
 church.add(leftChapel);
 
-// Monumento appiccicato al muro destro con la schiena sul muro e rivolto verso la navata (-X)
 const cornerMonument = createCornerAltarMonument();
 cornerMonument.position.set(totalHalfSpan - 1.45, 0, zStart - 3 - bayStep * 0.5);
 cornerMonument.rotation.y = -Math.PI / 2;
 church.add(cornerMonument);
 
-// Pulpito lungo la parete destra
 const pulpitGroup = new THREE.Group();
 const pulpitZ = zStart - 3 - bayStep * 2.5;
 pulpitGroup.position.set(naveWidth / 2 - 0.65, 3.3, pulpitZ);
@@ -1905,12 +2136,19 @@ choirLoft.position.set(0, 4.2, zStart - 1.1);
 church.add(choirLoft);
 
 // =========================================================================
-// 6. CAMMINATA LIBERA + GIROSCOPIO VR + CONTROLLI PC / TOUCH
+// 6. CAMMINATA LIBERA + GIROSCOPIO VR + RILEVAMENTO PASSI FISICI (PODOMETRO)
 // =========================================================================
 let freeWalkEnabled = true;
 let festiveVisible = true;
 let gyroEnabled = false;
+let motionEnabled = false;
 let deviceOrientation = { alpha: 0, beta: 0, gamma: 0 };
+
+let lastStepTime = 0;
+let stepImpulse = 0;
+const STEP_THRESHOLD = 1.65;
+const STEP_COOLDOWN = 420;
+const STEP_DISTANCE = 0.65;
 
 const btnWalk = document.getElementById('btnWalk');
 const btnFestive = document.getElementById('btnFestive');
@@ -1963,9 +2201,30 @@ window.addEventListener('deviceorientation', (event) => {
   }
 }, true);
 
+window.addEventListener('devicemotion', (event) => {
+  if (!vrMode || !motionEnabled || !freeWalkEnabled) return;
+  const acc = event.acceleration || event.accelerationIncludingGravity;
+  if (!acc) return;
+
+  const mag = Math.sqrt(
+    (acc.x || 0) * (acc.x || 0) +
+    (acc.y || 0) * (acc.y || 0) +
+    (acc.z || 0) * (acc.z || 0)
+  );
+
+  const dynamicAcc = event.acceleration ? mag : Math.abs(mag - 9.81);
+  const now = performance.now();
+
+  if (dynamicAcc > STEP_THRESHOLD && (now - lastStepTime) > STEP_COOLDOWN) {
+    stepImpulse += STEP_DISTANCE;
+    lastStepTime = now;
+  }
+}, true);
+
 if (btnVR) {
   btnVR.addEventListener('click', async (e) => {
     e.stopPropagation();
+
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       try {
         const perm = await DeviceOrientationEvent.requestPermission();
@@ -1973,6 +2232,15 @@ if (btnVR) {
       } catch (_) {}
     } else {
       gyroEnabled = true;
+    }
+
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        const permM = await DeviceMotionEvent.requestPermission();
+        if (permM === 'granted') motionEnabled = true;
+      } catch (_) {}
+    } else {
+      motionEnabled = true;
     }
 
     vrMode = !vrMode;
@@ -2042,6 +2310,14 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
+  if (vrMode && gyroEnabled) {
+    updateCameraFromGyro();
+  } else {
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+  }
+
   if (freeWalkEnabled) {
     const moveSpeed = 4.2 * dt;
 
@@ -2063,6 +2339,12 @@ function animate() {
     if (stepForward !== 0) camera.position.addScaledVector(forwardVec, stepForward * moveSpeed);
     if (stepRight !== 0) camera.position.addScaledVector(rightVec, stepRight * moveSpeed);
 
+    if (stepImpulse > 0.005) {
+      const moveNow = stepImpulse * Math.min(1, dt * 8);
+      camera.position.addScaledVector(forwardVec, moveNow);
+      stepImpulse -= moveNow;
+    }
+
     const maxX = naveWidth / 2 + sideBayWidth - 0.8;
     const minZ = apseZ + 1.2;
     const maxZ = zStart - 0.9;
@@ -2071,14 +2353,6 @@ function animate() {
 
     const targetEyeY = camera.position.z < presbyteryZ + 0.8 ? 1.75 + presbyteryHeight : 1.75;
     camera.position.y += (targetEyeY - camera.position.y) * 0.15;
-  }
-
-  if (vrMode && gyroEnabled) {
-    updateCameraFromGyro();
-  } else {
-    camera.rotation.order = 'YXZ';
-    camera.rotation.y = yaw;
-    camera.rotation.x = pitch;
   }
 
   if (vrMode && stereoEffect) {
